@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>清璃校园 · 液态玻璃大学课表与校园效率工具官网</title>
+  <meta name="description" content="纯本地、无广告、支持广东生态工程职业学院及全国高校的高颜值液态玻璃课程表 App，支持安卓三版本下载与苹果 iOS 网页版桌面小卡片。" />
+  <link rel="icon" type="image/png" href="./assets/icon-campus.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-campus.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="container">
+    <nav class="glass nav">
+      <a class="brand" href="./index.html">
+        <img src="./assets/icon-campus.png" alt="清璃校园" />
+        <span>清璃校园 · Qingli Campus</span>
+      </a>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-outline" href="#downloads">安卓下载</a>
+        <a class="btn btn-primary" href="./app.html">苹果 iOS / 网页版</a>
+      </div>
+    </nav>
+
+    <section class="glass hero">
+      <div>
+        <span class="badge">v1.1.0 全新发布 · 纯本地无广告 · 零后端收集</span>
+        <h1 class="h1">琉璃液态玻璃大学课表<br />安卓 &amp; 苹果全端随身看</h1>
+        <p class="muted">
+          参考 Lianx-Campus 液态玻璃美学打造：支持广东生态工程职业学院一键教务直导、全国通用高校网页抓取、2-Pass 截图识图、课表画框裁切、5 款桌面小组件，以及全新的治愈系「璃小猫」桌宠！苹果用户无需安装 App Store，打开浏览器即可添加到桌面并导出 iOS 桌面小卡片。
+        </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;">
+          <a class="btn btn-emerald" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.1.0/qingli-campus-gdsty-v1.1.0.apk">下载广生态专供版 APK</a>
+          <a class="btn btn-primary" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.1.0/qingli-national-v1.1.0.apk">下载全国通用版 APK</a>
+          <a class="btn btn-outline" href="./app.html">🍎 iPhone / 网页版直接用</a>
+        </div>
+      </div>
+
+      <div style="text-align:center;">
+        <div class="icon-pair">
+          <img class="icon-showcase" src="./assets/icon-campus.png" alt="广生态专供版图标" />
+          <img class="icon-showcase" src="./assets/icon-national.png" alt="全国通用版图标" />
+        </div>
+        <div style="margin-top:18px;display:inline-flex;align-items:center;gap:10px;padding:8px 16px;" class="glass">
+          <img src="./assets/cat-relax.png" alt="璃小猫" style="width:46px;height:46px;" />
+          <div style="text-align:left;font-size:13px;">
+            <strong>全新治愈系「璃小猫」</strong><br />
+            <span class="muted">陪你上课、喝水打卡与冲刺备考</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="downloads" style="margin-top:28px;">
+      <h2 style="margin:0 0 12px;">版本下载与入口（三版安卓同机共存 + 苹果网页版）</h2>
+      <div class="grid-3">
+        <div class="glass card">
+          <span class="badge" style="color:var(--emerald);background:rgba(16,185,129,0.14);">推荐本校同学</span>
+          <h3 style="margin-top:10px;">清璃校园 · 广生态专供版</h3>
+          <p class="muted" style="font-size:13px;">
+            内置广东生态工程职业学院 AIC 登录入口与教学一体化平台 (jw.gdsty.edu.cn)、14 节标准作息与广州天气，严格 HTTPS 与防截屏保护。
+          </p>
+          <a class="btn btn-emerald" style="width:100%;margin-top:10px;" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.1.0/qingli-campus-gdsty-v1.1.0.apk">下载广生态专供版 (v1.1.0)</a>
+        </div>
+
+        <div class="glass card">
+          <span class="badge">全国高校通用</span>
+          <h3 style="margin-top:10px;">清璃课表 · 全国通用版</h3>
+          <p class="muted" style="font-size:13px;">
+            适配正方、强智、URP、青果、树维等高校教务网一键抓课，支持 2-Pass 截图 OCR 与 AI 识图，零广告纯本地存储。
+          </p>
+          <a class="btn btn-primary" style="width:100%;margin-top:10px;" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.1.0/qingli-national-v1.1.0.apk">下载全国通用版 (v1.1.0)</a>
+        </div>
+
+        <div class="glass card">
+          <span class="badge" style="color:#d97706;background:rgba(245,158,11,0.16);">开发者专用</span>
+          <h3 style="margin-top:10px;">清璃校园 · Dev 无限制版</h3>
+          <p class="muted" style="font-size:13px;">
+            解除教务页 FLAG_SECURE 截屏限制，允许明文 HTTP、抓包用户证书与 adb backup，内置 WebView DOM / iframe 诊断调试。
+          </p>
+          <a class="btn btn-outline" style="width:100%;margin-top:10px;" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.1.0/qingli-dev-unrestricted-v1.1.0.apk">下载 Dev 无限制版 (v1.1.0)</a>
+        </div>
+      </div>
+    </section>
+
+    <section style="margin-top:28px;">
+      <div class="glass card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
+        <div style="flex:1;min-width:260px;">
+          <span class="badge">🍎 专为 iPhone / iPad 打造</span>
+          <h2 style="margin:10px 0 8px;">苹果用户也能在桌面看课表小卡片！</h2>
+          <p class="muted" style="margin:0;font-size:14px;">
+            打开网页版后，用 Safari「添加到主屏幕」即可像原生 App 一样全屏离线运行；支持导入安卓发来的 <code>QINGLI://</code> 口令，还可一键导出 <b>.ics 接入苹果系统日历桌面小组件</b>、一键复制 <b>Scriptable 粉彩液态玻璃桌面小组件脚本</b>，或生成 <b>iPhone 锁屏课表壁纸</b>。
+          </p>
+        </div>
+        <a class="btn btn-primary" style="padding:14px 26px;font-size:15px;" href="./app.html">进入苹果网页版课表 →</a>
+      </div>
+    </section>
+
+    <section style="margin-top:28px;">
+      <h2>核心亮点</h2>
+      <div class="grid-2">
+        <div class="glass card">
+          <h3>🖼️ 课表画框高清壁纸 + 镂空裁切</h3>
+          <p class="muted" style="font-size:13px;">内置 4 款 1080×1920 精选壁纸与相册原图导入，双指缩放拖动，壁纸仅作用于圆角画框内部，护眼遮罩实时可调。</p>
+        </div>
+        <div class="glass card">
+          <h3>🧠 群消息智能提炼 + 备考网格映射</h3>
+          <p class="muted" style="font-size:13px;">粘贴班级群通知，离线自动提取考试与截止时间地点；备考日程可直接映射显示在周课表网格中。</p>
+        </div>
+        <div class="glass card">
+          <h3>☁️ 免定位自动同步当前城市天气</h3>
+          <p class="muted" style="font-size:13px;">基于 HTTPS IP 城市识别与 Open-Meteo 实时天气，零定位权限弹窗，同时支持手动搜城切换。</p>
+        </div>
+        <div class="glass card">
+          <h3>🧰 纯本地校园效率工具箱</h3>
+          <p class="muted" style="font-size:13px;">期末目标分、番茄专注钟、喝水打卡、今天吃什么抽签、多图转 A4 PDF、证件照按 KB 压缩全部离线完成。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer style="text-align:center;margin-top:42px;font-size:13px;" class="muted">
+      清璃校园（Qingli Campus）· 开源参考 Lianx-Campus (MIT License) · 纯本地无广告
+    </footer>
+  </div>
+</body>
+</html>

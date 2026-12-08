@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="清璃课表" />
+  <link rel="apple-touch-icon" href="./assets/icon-campus.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>清璃课表 · 苹果 iOS 与网页版</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="container" style="padding-bottom:108px;">
+    <header class="glass nav" style="margin-bottom:16px;">
+      <a class="brand" href="./index.html">
+        <img src="./assets/icon-campus.png" alt="清璃" />
+        <div>
+          <div style="font-size:16px;">清璃课表网页版</div>
+          <div id="header-sub" class="muted" style="font-size:11px;">第 1 周 · 支持 iPhone 桌面小卡片</div>
+        </div>
+      </a>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-outline" style="padding:8px 14px;font-size:12px;" onclick="openModal('modal-share')">口令同步</button>
+        <button class="btn btn-primary" style="padding:8px 14px;font-size:12px;" onclick="openModal('modal-course')">+ 加课</button>
+      </div>
+    </header>
+
+    <!-- Tab 1: 周课表 -->
+    <section id="tab-week">
+      <div class="glass card" style="padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="btn btn-outline" style="padding:6px 12px;" onclick="shiftWeek(-1)">‹ 上周</button>
+          <strong id="week-label">第 1 周</strong>
+          <button class="btn btn-outline" style="padding:6px 12px;" onclick="shiftWeek(1)">下周 ›</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline" style="padding:6px 12px;font-size:12px;" onclick="loadGdstyDemo()">载入广生态示例</button>
+        </div>
+      </div>
+
+      <div class="glass" style="padding:10px;overflow-x:auto;">
+        <table class="week-table" id="week-grid"></table>
+      </div>
+    </section>
+
+    <!-- Tab 2: 今日 -->
+    <section id="tab-today" style="display:none;">
+      <div class="glass card" style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+        <img src="./assets/cat-relax.png" alt="璃小猫" style="width:68px;height:68px;" />
+        <div>
+          <strong id="today-title">今天</strong>
+          <div id="today-weather" class="muted" style="font-size:13px;">正在同步当前城市天气...</div>
+        </div>
+      </div>
+      <div id="today-list" style="display:grid;gap:10px;"></div>
+    </section>
+
+    <!-- Tab 3: 苹果桌面小卡片与同步工具 -->
+    <section id="tab-apple" style="display:none;">
+      <div class="grid-2">
+        <div class="glass card">
+          <span class="badge">方案一 · 无需安装第三方 App</span>
+          <h3 style="margin-top:10px;">📅 一键导出到苹果「日历」桌面小组件</h3>
+          <p class="muted" style="font-size:13px;">
+            将整学期课表导出为标准 <code>.ics</code> 日历文件（自动含上课时间、教室与提前 15 分钟提醒）。在 iPhone 上点开后选择「全部添加」，即可在苹果桌面长按添加系统自带「日历」中/大号小组件实时看课！
+          </p>
+          <button class="btn btn-primary" style="width:100%;" onclick="exportIcs()">导出 .ics 日历到 iPhone</button>
+        </div>
+
+        <div class="glass card">
+          <span class="badge" style="color:var(--emerald);background:rgba(16,185,129,0.14);">方案二 · 最像安卓玻璃卡片</span>
+          <h3 style="margin-top:10px;">✨ 一键复制 Scriptable 粉彩桌面小组件</h3>
+          <p class="muted" style="font-size:13px;">
+            免费安装 App Store 的 <b>Scriptable</b> 后，点下方按钮复制已内嵌你课表数据的完整脚本并粘贴运行，即可在 iPhone 桌面生成粉彩玻璃「今日/明日课表」小组件！
+          </p>
+          <button class="btn btn-emerald" style="width:100%;" onclick="copyScriptableWidget()">复制我的专属 Scriptable 小组件代码</button>
+        </div>
+
+        <div class="glass card">
+          <span class="badge">方案三 · 一眼即看</span>
+          <h3 style="margin-top:10px;">🖼️ 生成高清 iPhone 锁屏课表壁纸</h3>
+          <p class="muted" style="font-size:13px;">
+            根据当前周课表实时生成一张 <code>1170×2532</code> 高清磨砂玻璃周课表图片，长按保存后可直接设为 iPhone 锁屏壁纸，抬腕亮屏就能看！
+          </p>
+          <button class="btn btn-outline" style="width:100%;" onclick="exportWallpaperPng()">生成并下载锁屏课表壁纸</button>
+        </div>
+
+        <div class="glass card">
+          <span class="badge">Safari 添加到主屏幕</span>
+          <h3 style="margin-top:10px;">📲 把清璃课表变成桌面图标 (PWA)</h3>
+          <p class="muted" style="font-size:13px;">
+            在 iPhone Safari 打开本页面 → 点击底部中间的「分享 ⬆️」按钮 → 选择「添加到主屏幕」，即可离线全屏使用清璃课表，数据保存在本机浏览器中。
+          </p>
+          <button class="btn btn-outline" style="width:100%;" onclick="openModal('modal-share')">导入安卓 QINGLI:// 口令</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="glass tabbar">
+    <button id="btn-tab-week" class="active" onclick="switchTab('week')">周课表</button>
+    <button id="btn-tab-today" onclick="switchTab('today')">今日</button>
+    <button id="btn-tab-apple" onclick="switchTab('apple')">苹果桌面小卡片</button>
+  </nav>
+
+  <!-- 口令同步弹窗 -->
+  <div id="modal-share" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);z-index:60;align-items:center;justify-content:center;padding:18px;">
+    <div class="glass card" style="width:min(460px,100%);">
+      <h3>跨端口令同步（QINGLI://v1/）</h3>
+      <p class="muted" style="font-size:13px;">把安卓端「课表 → + → 课表口令分享」复制的口令粘贴到这里，即可秒同步整学期课表到苹果手机！</p>
+      <textarea id="share-input" rows="4" placeholder="粘贴 QINGLI://v1/... 口令"></textarea>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="exportShareCode()">生成当前口令</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="importShareCode()">导入课表</button>
+      </div>
+      <button class="btn btn-outline" style="width:100%;margin-top:8px;" onclick="closeModal('modal-share')">关闭</button>
+    </div>
+  </div>
+
+  <!-- 添加课程弹窗 -->
+  <div id="modal-course" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);z-index:60;align-items:center;justify-content:center;padding:18px;">
+    <div class="glass card" style="width:min(440px,100%);display:grid;gap:10px;">
+      <h3 style="margin:0;">添加课程</h3>
+      <input id="c-name" placeholder="课程名称（如 鱼类学）" />
+      <input id="c-loc" placeholder="教室（如 教学楼103）" />
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <select id="c-day">
+          <option value="1">周一</option><option value="2">周二</option><option value="3">周三</option>
+          <option value="4">周四</option><option value="5">周五</option><option value="6">周六</option><option value="7">周日</option>
+        </select>
+        <input id="c-start" type="number" min="1" max="14" value="1" placeholder="起节" />
+        <input id="c-end" type="number" min="1" max="14" value="2" placeholder="止节" />
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-course')">取消</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="saveNewCourse()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
