@@ -235,7 +235,7 @@
 
       <!-- OCR Panel -->
       <div id="imp-panel-ocr">
-        <p class="muted" style="font-size:12px;margin-top:0;">推荐使用 <strong>Vision AI 识图</strong> 或下方 <strong>零 Key 豆包/Kimi 粘贴识图</strong>，教室与课程名识别接近 100%。</p>
+        <p class="muted" style="font-size:12px;margin-top:0;">选完课表截图后将<strong>自动运行内置免费 AI 智能识图</strong>（网格定位 + 视觉大模型），若断网自动降级本地离线 OCR。</p>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
           <input id="ocr-file-input" type="file" accept="image/*" onchange="handleOcrFilePicked(this)" style="flex:1;" />
           <button class="btn btn-outline btn-sm" onclick="resetOcrImport()">清空重选</button>
@@ -251,8 +251,8 @@
         <details id="ai-config-details" style="margin-bottom:10px;">
           <summary class="muted" style="font-size:12px;cursor:pointer;">AI 视觉识图配置（支持 Cloudflare Worker 代理 / 智谱免费 GLM-4V）</summary>
           <div style="display:grid;gap:6px;margin-top:8px;">
-            <label class="small-lbl" style="font-size:11px;">云端安全代理 URL（可选，填已部署的 Worker HTTPS 地址）</label>
-            <input id="ai-proxy-url" placeholder="https://qingli-vision-proxy.<subdomain>.workers.dev" />
+            <label class="small-lbl" style="font-size:11px;">云端安全代理 URL（留空默认已内置清璃官方 AI 代理，无需填写）</label>
+            <input id="ai-proxy-url" placeholder="留空默认使用内置清璃云端 AI 代理（免配置）" />
             <label class="small-lbl" style="font-size:11px;">直连模型预设（填写个人 Key 时生效，仅存本地浏览器）</label>
             <select id="ai-preset" onchange="applyAiPreset(this.value)">
               <option value="zhipu">智谱清言 GLM-4V-Flash（免费推荐）</option>

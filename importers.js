@@ -922,7 +922,7 @@
     }
   }
 
-  const BUILTIN_AI_PROXY_URL = '';
+  const BUILTIN_AI_PROXY_URL = 'https://qingli-vision-proxy.kill2024kkiio-58b.workers.dev';
 
   const AI_PROVIDER_PRESETS = {
     zhipu: {
@@ -1023,6 +1023,128 @@
     return drafts;
   }
 
+  async function buildGridCollageForVision(imageDataUrl) {
+    if (typeof document === 'undefined' || typeof Image === 'undefined') return null;
+    const img = await new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => rej(new Error('image decode error'));
+      im.src = imageDataUrl;
+    });
+    const rawW = img.width || 1080;
+    const rawH = img.height || 1920;
+    const scaleP1 = rawW < 920 ? Math.min(2.5, 1150 / rawW) : Math.min(1, 2400 / Math.max(rawW, rawH));
+    const W = Math.round(rawW * scaleP1);
+    const H = Math.round(rawH * scaleP1);
+
+    const p1Canvas = document.createElement('canvas');
+    p1Canvas.width = W;
+    p1Canvas.height = H;
+    const p1Ctx = p1Canvas.getContext('2d', { willReadFrequently: true });
+    p1Ctx.imageSmoothingEnabled = true;
+    p1Ctx.imageSmoothingQuality = 'high';
+    p1Ctx.drawImage(img, 0, 0, W, H);
+
+    const gridProbe = detectGridDividers(p1Ctx, W * 0.04, W * 0.96, H * 0.25, H * 0.80);
+    if (!gridProbe.bestSeq || gridProbe.bestSeq.length < 7) return null;
+
+    const seq = gridProbe.bestSeq;
+    const step = (seq[seq.length - 1] - seq[0]) / (seq.length - 1);
+    const gridLeft = seq[0];
+    const colWidth = step;
+    const gridRight = seq.length === 8 ? seq[7] : Math.min(W - 4, gridLeft + colWidth * 7);
+
+    const hLines = detectHorizontalGridLines(p1Ctx, gridLeft + 4, gridRight - 4, H * 0.20, H * 0.88);
+    const minRowH = Math.max(38 * scaleP1, colWidth * 1.12);
+    const rowBands = [];
+    const periodMap = [
+      [1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14]
+    ];
+    for (let i = 0; i < hLines.length - 1 && rowBands.length < periodMap.length; i++) {
+      const top = hLines[i];
+      const bot = hLines[i + 1];
+      const rh = bot - top;
+      if (rh >= minRowH && rh <= colWidth * 3.0) {
+        const span = periodMap[rowBands.length];
+        rowBands.push({ topY: top, bottomY: bot, startPeriod: span[0], endPeriod: span[1] });
+      }
+    }
+    if (!rowBands.length) return null;
+
+    const nonEmptyCells = [];
+    for (const band of rowBands) {
+      for (let d = 1; d <= 7; d++) {
+        const x = gridLeft + (d - 1) * colWidth;
+        const y = band.topY;
+        const w = colWidth;
+        const h = band.bottomY - band.topY;
+        const ink = countCellInk(p1Ctx, x, y, w, h);
+        if (ink.dark >= 14 && ink.ratio >= 0.004) {
+          nonEmptyCells.push({ dayOfWeek: d, band, x, y, w, h });
+        }
+      }
+    }
+    if (nonEmptyCells.length < 2 || nonEmptyCells.length > 36) return null;
+
+    const colsN = 3;
+    const rowsN = Math.ceil(nonEmptyCells.length / colsN);
+    const cw = 260;
+    const ch = 220;
+    const headerH = 34;
+    const pad = 16;
+    const canvas = document.createElement('canvas');
+    canvas.width = colsN * (cw + pad) + pad;
+    canvas.height = rowsN * (ch + headerH + pad) + pad;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    const slots = [];
+    nonEmptyCells.forEach((cell, idx) => {
+      const cid = idx + 1;
+      const gx = idx % colsN;
+      const gy = Math.floor(idx / colsN);
+      const ox = pad + gx * (cw + pad);
+      const oy = pad + gy * (ch + headerH + pad);
+
+      ctx.strokeStyle = '#1e78dc';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(ox - 1, oy - 1, cw + 2, headerH + ch + 2);
+      ctx.fillStyle = '#1e78dc';
+      ctx.fillRect(ox, oy, cw, headerH);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`ID ${cid}`, ox + 10, oy + headerH * 0.5);
+
+      const insetX = Math.max(2, (cell.w / scaleP1) * 0.03);
+      const insetY = Math.max(2, (cell.h / scaleP1) * 0.03);
+      const sx = Math.max(0, cell.x / scaleP1 + insetX);
+      const sy = Math.max(0, cell.y / scaleP1 + insetY);
+      const sw = Math.max(8, cell.w / scaleP1 - insetX * 2);
+      const sh = Math.max(8, cell.h / scaleP1 - insetY * 2);
+      const drawScale = Math.min((cw - 12) / sw, (ch - 12) / sh);
+      const dw = Math.round(sw * drawScale);
+      const dh = Math.round(sh * drawScale);
+      ctx.drawImage(img, sx, sy, sw, sh, ox + 6, oy + headerH + 6, dw, dh);
+
+      slots.push({
+        id: cid,
+        dayOfWeek: cell.dayOfWeek,
+        startPeriod: cell.band.startPeriod,
+        endPeriod: cell.band.endPeriod
+      });
+    });
+
+    return {
+      mode: 'collage',
+      imageDataUrl: canvas.toDataURL('image/jpeg', 0.92),
+      slots
+    };
+  }
+
   async function runProxyVisionImport(imageDataUrl, proxyBaseUrl) {
     const rawProxy = String(proxyBaseUrl || '').trim();
     if (!rawProxy) {
@@ -1032,10 +1154,12 @@
       throw new Error('HTTPS 网页无法访问 http:// 明文内网或明文接口，请使用 https:// Cloudflare Worker 地址');
     }
     const cleanRoot = rawProxy.replace(/\/+$/, '').replace(/\/api\/vision-timetable$/i, '');
+    const collagePayload = await buildGridCollageForVision(imageDataUrl).catch(() => null);
+    const requestPayload = collagePayload || { imageDataUrl };
     const resp = await fetch(`${cleanRoot}/api/vision-timetable`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageDataUrl })
+      body: JSON.stringify(requestPayload)
     });
     const json = await resp.json().catch(() => ({}));
     if (!resp.ok) {

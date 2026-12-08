@@ -737,7 +737,7 @@ function openImportCenter(tab) {
   const cfg = state.aiConfig || {};
   const proxyEl = document.getElementById('ai-proxy-url');
   const presetEl = document.getElementById('ai-preset');
-  if (proxyEl) proxyEl.value = cfg.proxyUrl || QingliImporters.BUILTIN_AI_PROXY_URL || '';
+  if (proxyEl) proxyEl.value = cfg.proxyUrl || '';
   if (presetEl) presetEl.value = cfg.preset || 'zhipu';
   document.getElementById('ai-base').value = cfg.baseUrl || 'https://open.bigmodel.cn/api/paas/v4';
   document.getElementById('ai-model').value = cfg.model || 'glm-4v-flash';
@@ -774,11 +774,13 @@ function handleOcrFilePicked(input) {
         prev.src = selectedOcrDataUrl;
         wrap.style.display = 'block';
       }
-      statusEl.textContent = `已加载高清截图 (${c.width}×${c.height})，请点击「2-Pass 离线中文识图」`;
+      statusEl.textContent = `已加载高清截图 (${c.width}×${c.height})，正在自动调用 AI 智能识图...`;
+      startAutoAiWithFallbackOcr();
     };
     img.onerror = () => {
       selectedOcrDataUrl = reader.result;
-      statusEl.textContent = '已读取原图，请点击上方按钮开始识图';
+      statusEl.textContent = '已读取原图，正在自动调用 AI 智能识图...';
+      startAutoAiWithFallbackOcr();
     };
     img.src = reader.result;
   };
@@ -850,6 +852,23 @@ function renderImportDrafts(drafts, summaryText) {
       </div>
     </div>`
   ).join('');
+}
+
+async function startAutoAiWithFallbackOcr() {
+  const statusEl = document.getElementById('ocr-status');
+  try {
+    const dataUrl = await readSelectedOcrFile();
+    if (statusEl) statusEl.textContent = '正在使用内置 AI 智能识图（约 3 秒）...';
+    const drafts = await QingliImporters.runVisionAiImport(dataUrl, state.aiConfig);
+    if (!drafts || !drafts.length) {
+      throw new Error('未返回有效课程');
+    }
+    renderImportDrafts(drafts, `✨ AI 智能识图完成：共 ${drafts.length} 条课程`);
+  } catch (e) {
+    const errMsg = (e && e.message) ? e.message : '网络异常';
+    if (statusEl) statusEl.textContent = `AI 识图暂不可用（${errMsg}），正在自动降级为本地离线识别...`;
+    await startLocalOcr();
+  }
 }
 
 async function startLocalOcr() {
