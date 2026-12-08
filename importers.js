@@ -922,56 +922,193 @@
     }
   }
 
-  async function runVisionAiImport(imageDataUrl, cfg) {
-    if (!cfg || !cfg.baseUrl || !cfg.apiKey) {
-      throw new Error('请先填写 HTTPS API Base URL 与 API Key');
+  const BUILTIN_AI_PROXY_URL = '';
+
+  const AI_PROVIDER_PRESETS = {
+    zhipu: {
+      label: '智谱清言 GLM-4V-Flash（免费推荐）',
+      baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+      model: 'glm-4v-flash'
+    },
+    siliconflow: {
+      label: '硅基流动 Qwen2.5-VL-72B',
+      baseUrl: 'https://api.siliconflow.cn/v1',
+      model: 'Qwen/Qwen2.5-VL-72B-Instruct'
+    },
+    qwen: {
+      label: '阿里云百炼 Qwen-VL-Plus',
+      baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      model: 'qwen-vl-plus'
+    },
+    gemini: {
+      label: 'Google Gemini 2.5 Flash',
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      model: 'gemini-2.5-flash'
+    },
+    openai: {
+      label: 'OpenAI GPT-4o-mini',
+      baseUrl: 'https://api.openai.com/v1',
+      model: 'gpt-4o-mini'
     }
-    const cleanBase = cfg.baseUrl.replace(/\/+$/, '');
-    const prompt = '请识别这张大学课程表图片中的每一门课程，只返回 JSON 数组（不要 Markdown），每项字段：{"name":"课程名","location":"教室","teacher":"老师","dayOfWeek":1,"startPeriod":1,"endPeriod":2,"weeks":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}。';
-    const resp = await fetch(`${cleanBase}/chat/completions`, {
+  };
+
+  const TIMETABLE_AI_PROMPT = [
+    '请仔细识别这张大学课程表截图中的每一门课程。',
+    '只输出一个合法 JSON 数组（不要输出任何 Markdown 解释文字），每项格式如下：',
+    '{"name":"课程名","location":"教室或地点","teacher":"教师(未知留空)","dayOfWeek":1,"startPeriod":1,"endPeriod":2,"weeks":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}',
+    '要求：',
+    '1. dayOfWeek 为 1-7（周一到周日）；',
+    '2. startPeriod / endPeriod 为 1-14 的整数节次；',
+    '3. 若同一格子有课程名与教室/地点粘连（例如“鱼类学教学楼103”），请拆分为 name="鱼类学", location="教学楼103"；',
+    '4. 保留截图中出现的真实数字与楼栋名称（例如“教学楼103”“海珠校区运动场3”“综合楼101”）。'
+  ].join('\n');
+
+  function normalizeAiCourseArray(arr) {
+    if (!Array.isArray(arr)) return [];
+    const defaultWeeks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+    return arr
+      .map((c) => {
+        let name = String((c && c.name) || '').trim();
+        let location = String((c && c.location) || '').trim();
+        if (name && !location) {
+          const sp = splitInlineCourseAndLoc(name);
+          if (sp && sp.name && sp.location) {
+            name = sp.name;
+            location = sp.location;
+          }
+        }
+        const start = Math.min(14, Math.max(1, parseInt(c && c.startPeriod, 10) || 1));
+        const end = Math.min(14, Math.max(start, parseInt(c && c.endPeriod, 10) || start + 1));
+        const weeks = Array.isArray(c && c.weeks) && c.weeks.length
+          ? c.weeks.map((w) => parseInt(w, 10)).filter((w) => Number.isInteger(w) && w >= 1 && w <= 30)
+          : defaultWeeks;
+        return {
+          selected: true,
+          name,
+          location,
+          teacher: String((c && c.teacher) || '').trim(),
+          dayOfWeek: Math.min(7, Math.max(1, parseInt(c && c.dayOfWeek, 10) || 1)),
+          startPeriod: start,
+          endPeriod: end,
+          weeks: weeks.length ? weeks : defaultWeeks
+        };
+      })
+      .filter((c) => c.name);
+  }
+
+  function parseAiJsonReply(rawText) {
+    const cleaned = String(rawText || '')
+      .replace(/```json\s*/gi, '')
+      .replace(/```\s*/g, '')
+      .trim();
+    if (!cleaned) {
+      throw new Error('粘贴内容为空，请先粘贴豆包 / Kimi / 元宝 返回的 JSON');
+    }
+    let parsed = null;
+    const arrMatch = cleaned.match(/\[[\s\S]*\]/);
+    if (arrMatch) {
+      parsed = JSON.parse(arrMatch[0]);
+    } else {
+      const objMatch = cleaned.match(/\{[\s\S]*\}/);
+      if (!objMatch) {
+        throw new Error('未检测到有效的 JSON 课程数组，请确认已复制完整回复');
+      }
+      const obj = JSON.parse(objMatch[0]);
+      parsed = Array.isArray(obj.courses) ? obj.courses : [obj];
+    }
+    const drafts = normalizeAiCourseArray(parsed);
+    if (!drafts.length) {
+      throw new Error('解析成功但未提取到有效课程，请检查 JSON 中的 name 字段');
+    }
+    return drafts;
+  }
+
+  async function runProxyVisionImport(imageDataUrl, proxyBaseUrl) {
+    const rawProxy = String(proxyBaseUrl || '').trim();
+    if (!rawProxy) {
+      throw new Error('未填写 Cloudflare Worker 代理地址');
+    }
+    if (/^http:\/\//i.test(rawProxy) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(rawProxy)) {
+      throw new Error('HTTPS 网页无法访问 http:// 明文内网或明文接口，请使用 https:// Cloudflare Worker 地址');
+    }
+    const cleanRoot = rawProxy.replace(/\/+$/, '').replace(/\/api\/vision-timetable$/i, '');
+    const resp = await fetch(`${cleanRoot}/api/vision-timetable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageDataUrl })
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(json.error || `云端 AI 代理请求失败 (${resp.status})`);
+    }
+    if (Array.isArray(json.courses)) {
+      return normalizeAiCourseArray(json.courses);
+    }
+    return parseAiJsonReply(JSON.stringify(json));
+  }
+
+  async function runVisionAiImport(imageDataUrl, cfg) {
+    const safeCfg = cfg || {};
+    const proxyUrl = String(safeCfg.proxyUrl || BUILTIN_AI_PROXY_URL || '').trim();
+    const apiKey = String(safeCfg.apiKey || '').trim();
+    const baseUrl = String(safeCfg.baseUrl || '').trim();
+
+    if (proxyUrl && !apiKey) {
+      return runProxyVisionImport(imageDataUrl, proxyUrl);
+    }
+    if (!baseUrl || !apiKey) {
+      if (proxyUrl) {
+        return runProxyVisionImport(imageDataUrl, proxyUrl);
+      }
+      const err = new Error('NEED_AI_CONFIG');
+      err.code = 'NEED_AI_CONFIG';
+      throw err;
+    }
+    if (/^http:\/\//i.test(baseUrl) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(baseUrl)) {
+      throw new Error('HTTPS 网页无法访问 http:// 明文或局域网 IP 接口，请使用 HTTPS 接口或改用豆包/Kimi 粘贴识图');
+    }
+    const cleanBase = baseUrl.replace(/\/+$/, '');
+    const endpoint = /\/chat\/completions$/i.test(cleanBase) ? cleanBase : `${cleanBase}/chat/completions`;
+    const resp = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${cfg.apiKey}`
+        'Authorization': `Bearer ${apiKey}`
       },
       body: JSON.stringify({
-        model: cfg.model || 'gpt-4o-mini',
+        model: safeCfg.model || 'glm-4v-flash',
         temperature: 0.1,
         messages: [{
           role: 'user',
           content: [
-            { type: 'text', text: prompt },
+            { type: 'text', text: TIMETABLE_AI_PROMPT },
             { type: 'image_url', image_url: { url: imageDataUrl } }
           ]
         }]
       })
     });
-    if (!resp.ok) throw new Error(`API 请求失败 (${resp.status})`);
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => '');
+      throw new Error(`API 请求失败 (${resp.status})${errText ? ': ' + errText.slice(0, 120) : ''}`);
+    }
     const json = await resp.json();
     const content = (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || '';
-    const match = content.match(/\[[\s\S]*\]/);
-    if (!match) throw new Error('模型未返回有效 JSON 数组');
-    const arr = JSON.parse(match[0]);
-    return arr.map((c) => ({
-      selected: true,
-      name: String(c.name || '').trim(),
-      location: String(c.location || '').trim(),
-      teacher: String(c.teacher || '').trim(),
-      dayOfWeek: Math.min(7, Math.max(1, parseInt(c.dayOfWeek, 10) || 1)),
-      startPeriod: Math.min(14, Math.max(1, parseInt(c.startPeriod, 10) || 1)),
-      endPeriod: Math.min(14, Math.max(1, parseInt(c.endPeriod, 10) || 2)),
-      weeks: Array.isArray(c.weeks) && c.weeks.length ? c.weeks : [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
-    })).filter((c) => c.name);
+    return parseAiJsonReply(content);
   }
 
   global.QingliImporters = {
+    BUILTIN_AI_PROXY_URL,
+    AI_PROVIDER_PRESETS,
+    TIMETABLE_AI_PROMPT,
     decodeShareCode,
     encodeShareCode,
     extractGroupNotices,
     parseEduHtmlOrText,
     buildSafariBookmarklet,
     runLocalTesseractOcr,
+    runProxyVisionImport,
     runVisionAiImport,
+    parseAiJsonReply,
     sanitizeOcrText
   };
-})(window);
+})(typeof window !== 'undefined' ? window : globalThis);

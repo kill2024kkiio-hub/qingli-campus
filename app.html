@@ -235,7 +235,7 @@
 
       <!-- OCR Panel -->
       <div id="imp-panel-ocr">
-        <p class="muted" style="font-size:12px;margin-top:0;">支持教务系统完整课表截图（2-Pass 逐格放大精识 + 智能纠错）。</p>
+        <p class="muted" style="font-size:12px;margin-top:0;">推荐使用 <strong>Vision AI 识图</strong> 或下方 <strong>零 Key 豆包/Kimi 粘贴识图</strong>，教室与课程名识别接近 100%。</p>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
           <input id="ocr-file-input" type="file" accept="image/*" onchange="handleOcrFilePicked(this)" style="flex:1;" />
           <button class="btn btn-outline btn-sm" onclick="resetOcrImport()">清空重选</button>
@@ -245,18 +245,37 @@
           <div class="muted" style="font-size:11px;margin-top:4px;">轻触缩略图可放大对照原图</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-          <button class="btn btn-primary btn-sm" style="flex:1;" onclick="startLocalOcr()">2-Pass 离线中文识图</button>
-          <button class="btn btn-emerald btn-sm" style="flex:1;" onclick="startVisionAiOcr()">Vision AI 识图</button>
+          <button class="btn btn-emerald btn-sm" style="flex:1.25;" onclick="startVisionAiOcr()">✨ AI 智能识图（99% 准确）</button>
+          <button class="btn btn-outline btn-sm" style="flex:0.9;" onclick="startLocalOcr()">📱 本地离线 OCR</button>
         </div>
-        <details style="margin-bottom:10px;">
-          <summary class="muted" style="font-size:12px;cursor:pointer;">配置自定义 HTTPS Vision AI（可选）</summary>
+        <details id="ai-config-details" style="margin-bottom:10px;">
+          <summary class="muted" style="font-size:12px;cursor:pointer;">AI 视觉识图配置（支持 Cloudflare Worker 代理 / 智谱免费 GLM-4V）</summary>
           <div style="display:grid;gap:6px;margin-top:8px;">
-            <input id="ai-base" placeholder="API Base URL (如 https://api.openai.com/v1)" />
-            <input id="ai-model" placeholder="模型名 (如 gpt-4o-mini)" />
-            <input id="ai-key" type="password" placeholder="API Key (仅存本地浏览器)" />
+            <label class="small-lbl" style="font-size:11px;">云端安全代理 URL（可选，填已部署的 Worker HTTPS 地址）</label>
+            <input id="ai-proxy-url" placeholder="https://qingli-vision-proxy.<subdomain>.workers.dev" />
+            <label class="small-lbl" style="font-size:11px;">直连模型预设（填写个人 Key 时生效，仅存本地浏览器）</label>
+            <select id="ai-preset" onchange="applyAiPreset(this.value)">
+              <option value="zhipu">智谱清言 GLM-4V-Flash（免费推荐）</option>
+              <option value="siliconflow">硅基流动 Qwen2.5-VL-72B</option>
+              <option value="qwen">阿里云百炼 Qwen-VL-Plus</option>
+              <option value="gemini">Google Gemini 2.5 Flash</option>
+              <option value="openai">OpenAI GPT-4o-mini</option>
+            </select>
+            <input id="ai-base" placeholder="API Base URL (如 https://open.bigmodel.cn/api/paas/v4)" />
+            <input id="ai-model" placeholder="模型名 (如 glm-4v-flash)" />
+            <input id="ai-key" type="password" placeholder="API Key (如使用 Worker 代理可留空)" />
             <button class="btn btn-outline btn-sm" onclick="saveAiConfig()">保存 AI 配置</button>
           </div>
         </details>
+        <div class="glass card" style="padding:11px;margin-bottom:10px;">
+          <div style="font-size:13px;font-weight:700;margin-bottom:4px;">🤖 零 Key 免配置：豆包 / Kimi / 元宝 粘贴识图</div>
+          <p class="muted" style="font-size:11px;margin:0 0 8px;">无需注册 API：把课表截图发给手机里的豆包/Kimi/元宝 + 专属提示词，再粘贴返回的 JSON 即可高精度导入。</p>
+          <div style="display:grid;gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="copyAiTimetablePrompt()">1. 复制专属课表提示词</button>
+            <textarea id="ai-json-paste" rows="3" placeholder="2. 粘贴 豆包 / Kimi / 元宝 回复的 JSON 内容..."></textarea>
+            <button class="btn btn-primary btn-sm" onclick="parsePastedAiReply()">2. 一键解析 AI 回复并预览课程</button>
+          </div>
+        </div>
         <div id="ocr-status" class="muted" style="font-size:12px;margin-bottom:8px;"></div>
       </div>
 

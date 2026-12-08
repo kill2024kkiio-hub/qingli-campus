@@ -22,7 +22,7 @@
     </nav>
 
     <section id="privacy" class="glass card" style="margin-bottom:18px;">
-      <span class="badge">更新日期：2026 年 12 月 8 日</span>
+      <span class="badge">更新日期：2026 年 12 月 9 日</span>
       <h1 style="margin:10px 0 12px;font-size:24px;">清璃校园（Qingli Campus）官方隐私政策</h1>
       <div class="muted" style="font-size:14px;line-height:1.8;white-space:pre-line;">
 清璃校园是一款坚持「纯本地运行、零广告、零账号收集」原则的校园课程表与效率工具应用（包含 Android 客户端与 iOS / 网页版）。我们高度重视您的个人信息与隐私安全，并作出以下公开承诺：
@@ -37,7 +37,7 @@
 
 3. 截图识图与可选 AI 接口
 • 离线识图在您的设备本地直接运行（Android 使用 ML Kit 中文离线识别；网页版在浏览器本地执行 Tesseract.js 识别），不将截图上传至开发者服务器。
-• 仅当您主动填写并点击使用「自定义 Vision AI 识图」时，图片才会直接发送至您本人指定的 HTTPS 模型接口地址。
+• 当您使用 Cloudflare Worker 安全代理、自定义 HTTPS Vision AI 接口或「豆包 / Kimi / 元宝 粘贴识图」时，仅单次转发您主动选择的课表截图，不会持久化留存任何课表、密码或个人身份数据。
 
 4. 天气服务的零定位权限实现
 • 本软件不申请 GPS 精确定位权限。您可手动搜索任意城市获取 Open-Meteo 天气；仅当您触发「自动识别当前所在城市」时，会通过 HTTPS 向公共 IP 地理查询接口请求网络归属城市，且不持久化保存 IP。

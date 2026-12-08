@@ -31,11 +31,11 @@ const GDSTY_SLOTS = [
 
 // Legal Texts (Synced with Android Official Privacy & Disclaimer)
 const LEGAL_TEXTS = {
-  privacy: `清璃校园（Qingli Campus）官方隐私政策（更新：2026年12月8日）
+  privacy: `清璃校园（Qingli Campus）官方隐私政策（更新：2026年12月9日）
 
 1. 纯本地存储与零后台收集：您的课表、笔记、备考、待办与壁纸设置全部仅存储在您的本机浏览器 localStorage 中，无开发者后端服务器收集、上传或共享个人数据。
 2. 教务系统导入安全机制：通过 Safari 一键提取书签或粘贴表格解析时，均在您本机设备当前浏览器会话完成，不会收集或保存教务账号密码。
-3. 截图识图：离线中文 OCR 在您浏览器内本地执行；仅当您主动填写并点击自定义 Vision AI 接口时，图片才会直接发送至您本人指定的 HTTPS 接口。
+3. 截图识图：离线中文 OCR 在您浏览器内本地执行；当您使用 Cloudflare Worker 安全代理、自定义 HTTPS Vision AI 接口或「豆包/Kimi 粘贴识图」时，仅发送您主动选择的单张课表截图，不会持久化留存任何课表或身份数据。
 4. 免定位天气：不请求 GPS 精确权限，仅在同步城市天气时通过 HTTPS 查询当前网络归属城市与 Open-Meteo 天气。`,
   disclaimer: `清璃校园（Qingli Campus）官方免责声明
 
@@ -102,7 +102,13 @@ function createFreshState() {
       tempC: null,
       emoji: '☁️'
     },
-    aiConfig: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', apiKey: '' },
+    aiConfig: {
+      proxyUrl: '',
+      preset: 'zhipu',
+      baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+      model: 'glm-4v-flash',
+      apiKey: ''
+    },
     mealOptions: ['黄焖鸡米饭', '滑蛋牛肉饭', '番茄肥牛米线', '轻食鸡胸沙拉', '广式烧腊双拼', '麻辣香锅', '隆江猪脚饭'],
     theme: 'auto',
     pomodoroDone: 0,
@@ -728,9 +734,14 @@ function removeTodo(id) { state.todos = state.todos.filter((x) => x.id !== id); 
 // ---------------- Import Center (OCR + Vision AI + Edu Bookmarklet + HTML Paste) ----------------
 function openImportCenter(tab) {
   switchImportTab(tab || 'ocr');
-  document.getElementById('ai-base').value = state.aiConfig.baseUrl || '';
-  document.getElementById('ai-model').value = state.aiConfig.model || '';
-  document.getElementById('ai-key').value = state.aiConfig.apiKey || '';
+  const cfg = state.aiConfig || {};
+  const proxyEl = document.getElementById('ai-proxy-url');
+  const presetEl = document.getElementById('ai-preset');
+  if (proxyEl) proxyEl.value = cfg.proxyUrl || QingliImporters.BUILTIN_AI_PROXY_URL || '';
+  if (presetEl) presetEl.value = cfg.preset || 'zhipu';
+  document.getElementById('ai-base').value = cfg.baseUrl || 'https://open.bigmodel.cn/api/paas/v4';
+  document.getElementById('ai-model').value = cfg.model || 'glm-4v-flash';
+  document.getElementById('ai-key').value = cfg.apiKey || '';
   openModal('modal-import');
 }
 
@@ -853,8 +864,28 @@ async function startLocalOcr() {
   }
 }
 
-function saveAiConfig() {
+function applyAiPreset(presetKey) {
+  const presets = QingliImporters.AI_PROVIDER_PRESETS || {};
+  const chosen = presets[presetKey];
+  if (!chosen) return;
+  document.getElementById('ai-base').value = chosen.baseUrl;
+  document.getElementById('ai-model').value = chosen.model;
   state.aiConfig = {
+    ...(state.aiConfig || {}),
+    preset: presetKey,
+    baseUrl: chosen.baseUrl,
+    model: chosen.model
+  };
+  saveState();
+  showToast('已切换预设：' + chosen.label);
+}
+
+function saveAiConfig() {
+  const proxyEl = document.getElementById('ai-proxy-url');
+  const presetEl = document.getElementById('ai-preset');
+  state.aiConfig = {
+    proxyUrl: proxyEl ? proxyEl.value.trim() : '',
+    preset: presetEl ? presetEl.value : 'zhipu',
     baseUrl: document.getElementById('ai-base').value.trim(),
     model: document.getElementById('ai-model').value.trim(),
     apiKey: document.getElementById('ai-key').value.trim()
@@ -871,7 +902,46 @@ async function startVisionAiOcr() {
     const drafts = await QingliImporters.runVisionAiImport(dataUrl, state.aiConfig);
     renderImportDrafts(drafts, `Vision AI 提取完成：共 ${drafts.length} 条课程`);
   } catch (e) {
+    if (e && (e.code === 'NEED_AI_CONFIG' || e.message === 'NEED_AI_CONFIG')) {
+      const details = document.getElementById('ai-config-details');
+      if (details) {
+        details.open = true;
+        details.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      const msg = '尚未配置云端代理或个人 API Key：可填上方 Cloudflare Worker / 智谱免费 Key，或直接用下方「豆包/Kimi 粘贴识图」。';
+      document.getElementById('ocr-status').textContent = msg;
+      showToast('请先配置 AI 接口或使用下方豆包/Kimi 粘贴识图');
+      return;
+    }
     document.getElementById('ocr-status').textContent = 'Vision AI 出错：' + e.message;
+  }
+}
+
+async function copyAiTimetablePrompt() {
+  const prompt = QingliImporters.TIMETABLE_AI_PROMPT;
+  try {
+    await navigator.clipboard.writeText(prompt);
+    document.getElementById('ocr-status').textContent = '已复制专属课表提示词，请去 豆包 / Kimi / 元宝 发送「课表截图 + 此提示词」。';
+    showToast('已复制课表提示词');
+  } catch {
+    const pasteBox = document.getElementById('ai-json-paste');
+    if (pasteBox) {
+      pasteBox.value = prompt;
+      pasteBox.select();
+    }
+    showToast('请手动长按全选文本框中的提示词复制');
+  }
+}
+
+function parsePastedAiReply() {
+  const raw = (document.getElementById('ai-json-paste').value || '').trim();
+  try {
+    const drafts = QingliImporters.parseAiJsonReply(raw);
+    renderImportDrafts(drafts, `AI 回复解析成功：共 ${drafts.length} 条课程`);
+    showToast(`解析到 ${drafts.length} 条课程，请核对后导入`);
+  } catch (e) {
+    document.getElementById('ocr-status').textContent = 'AI 回复解析失败：' + e.message;
+    showToast(e.message);
   }
 }
 
