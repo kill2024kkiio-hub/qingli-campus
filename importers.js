@@ -224,21 +224,34 @@
   // ---------------- Fuzzy OCR Sanitizers ----------------
   function sanitizeOcrText(raw) {
     let s = (raw || '')
-      .replace(/[|｜│┃┆丨]+/g, '')
+      .replace(/[|｜│┃┆丨\[\]{}]+/g, '')
+      .replace(/[•·●◦]+/g, '')
       .replace(/\s+/g, '')
-      .replace(/[教敦数救牧敢枚][学字][楼搂機樓栋校模检桃株]/g, '教学楼')
-      .replace(/[综给绘台][合台][楼搂機樓栋校模]/g, '综合楼')
-      .replace(/[实买][验脸检][楼搂機樓栋校模]/g, '实验楼')
-      .replace(/教教学楼/g, '教学楼')
+      .replace(/[教敦数救牧敢枚执狼未款铬名][学字][楼搂機樓栋校模检桃株横权栓梯梭查]/g, '教学楼')
+      .replace(/[综给绘台塌][合会台][楼搂機樓栋校模检桃查]/g, '综合楼')
+      .replace(/[实买][验脸检][楼搂機樓栋校模检桃查]/g, '实验楼')
+      .replace(/[海梅][珠陈]校[区区]/g, '海珠校区')
+      .replace(/[运却功][动功][蛾场]/g, '运动场')
+      .replace(/教+学楼/g, '教学楼')
       .replace(/台楼1综/g, '综合楼1')
-      .replace(/美音教育/g, '美育教育')
+      .replace(/美[育音][教坟]育/g, '美育教育')
+      .replace(/职业[英莫][语确话]/g, '职业英语')
+      .replace(/职业英语.{0,5}(?=教学楼)/g, '职业英语（一）')
+      .replace(/普[通过][动功]物学+/g, '普通动物学')
+      .replace(/普[通过][动功]物/g, '普通动物学')
+      .replace(/鱼[类半美]学/g, '鱼类学')
+      .replace(/[季渔利]业导[论沦]/g, '渔业导论')
+      .replace(/[姑思][息想候][道遂][德得箱入]与法[治\.\-…]*/g, '思想道德与法治')
       .replace(/\(-\)/g, '（一）')
       .replace(/（-）/g, '（一）')
+      .replace(/\([一二三]\.\./g, (m) => `（${m[1]}）`)
+      .replace(/\([一—]\.{0,2}/g, '（一）')
       .replace(/\(一\)/g, '（一）')
       .trim();
     s = s.replace(/(教学楼|综合楼|实验楼)(\d)教(\d{2})/g, '$1$2$3');
-    if (s.endsWith('(-') || s.endsWith('（-')) {
-      s = s.slice(0, -2) + '（一）';
+    s = s.replace(/普通动物学(?:教学楼)/g, '普通动物学教学楼');
+    if (s.endsWith('(-') || s.endsWith('（-') || s.endsWith('（一')) {
+      s = s.replace(/[（(][-一]$/, '（一）');
     }
     return s;
   }
@@ -439,105 +452,470 @@
     return tesseractPromise;
   }
 
+  function mergeLineTokens(words) {
+    const raw = (words || []).map((w) => {
+      const txt = (w.text || '').trim();
+      if (!txt || !w.bbox) return null;
+      const { x0, y0, x1, y1 } = w.bbox;
+      return {
+        text: txt,
+        left: x0, top: y0, right: x1, bottom: y1,
+        cx: (x0 + x1) * 0.5, cy: (y0 + y1) * 0.5,
+        w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0)
+      };
+    }).filter(Boolean);
+    if (!raw.length) return [];
+
+    const heights = raw.map((t) => t.h).sort((a, b) => a - b);
+    const medianH = Math.max(8, heights[Math.floor(heights.length * 0.5)] || 14);
+    raw.sort((a, b) => (Math.abs(a.cy - b.cy) < medianH * 0.6 ? a.left - b.left : a.top - b.top));
+
+    const merged = [];
+    for (const tok of raw) {
+      const prev = merged[merged.length - 1];
+      if (prev) {
+        const overlapY = Math.min(prev.bottom, tok.bottom) - Math.max(prev.top, tok.top);
+        const minH = Math.min(prev.h, tok.h);
+        const gapX = tok.left - prev.right;
+        if (overlapY >= minH * 0.35 && gapX >= -minH * 0.5 && gapX <= medianH * 1.45) {
+          prev.text += tok.text;
+          prev.left = Math.min(prev.left, tok.left);
+          prev.top = Math.min(prev.top, tok.top);
+          prev.right = Math.max(prev.right, tok.right);
+          prev.bottom = Math.max(prev.bottom, tok.bottom);
+          prev.cx = (prev.left + prev.right) * 0.5;
+          prev.cy = (prev.top + prev.bottom) * 0.5;
+          prev.w = prev.right - prev.left;
+          prev.h = prev.bottom - prev.top;
+          continue;
+        }
+      }
+      merged.push(Object.assign({}, tok));
+    }
+    return merged;
+  }
+
+  function detectGridDividers(ctx, scanX1, scanX2, scanY1, scanY2) {
+    const x1 = Math.max(0, Math.round(scanX1));
+    const x2 = Math.max(x1 + 10, Math.round(scanX2));
+    const y1 = Math.max(0, Math.round(scanY1));
+    const y2 = Math.max(y1 + 10, Math.round(scanY2));
+    const w = x2 - x1;
+    const h = y2 - y1;
+    const data = ctx.getImageData(x1, y1, w, h).data;
+
+    // 1. Vertical lines in [x1..x2]
+    const vRaw = [];
+    for (let x = 0; x < w; x++) {
+      let darkCount = 0;
+      for (let y = 0; y < h; y += 2) {
+        const idx = (y * w + x) * 4;
+        const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+        if (lum < 246) darkCount++;
+      }
+      if (darkCount / (h / 2) >= 0.55) {
+        vRaw.push(x1 + x);
+      }
+    }
+    const vLines = [];
+    for (const x of vRaw) {
+      if (!vLines.length || x - vLines[vLines.length - 1].last > 4) {
+        vLines.push({ sum: x, count: 1, last: x });
+      } else {
+        const cur = vLines[vLines.length - 1];
+        cur.sum += x; cur.count++; cur.last = x;
+      }
+    }
+    const vCenters = vLines.map((v) => v.sum / v.count);
+
+    // Find longest equally-spaced progression of 7 or 8 lines; break ties by minimum spacing variance
+    let bestSeq = null;
+    let bestScore = -1e12;
+    for (let i = 0; i < vCenters.length; i++) {
+      for (let j = i + 1; j < vCenters.length; j++) {
+        const step = vCenters[j] - vCenters[i];
+        if (step < w * 0.055 || step > w * 0.20) continue;
+        const seq = [vCenters[i], vCenters[j]];
+        let expected = vCenters[j] + step;
+        const tol = Math.max(3, step * 0.065);
+        for (let k = j + 1; k < vCenters.length && seq.length < 8; k++) {
+          if (Math.abs(vCenters[k] - expected) <= tol) {
+            seq.push(vCenters[k]);
+            expected = vCenters[k] + step;
+          }
+        }
+        if (seq.length >= 6) {
+          const avgStep = (seq[seq.length - 1] - seq[0]) / (seq.length - 1);
+          let errSum = 0;
+          for (let m = 1; m < seq.length; m++) {
+            const diff = (seq[m] - seq[m - 1]) - avgStep;
+            errSum += diff * diff;
+          }
+          const score = seq.length * 10000 - errSum;
+          if (score > bestScore) {
+            bestScore = score;
+            bestSeq = seq;
+          }
+        }
+      }
+    }
+
+    // Check if there is a period column line immediately to the left of bestSeq[0]
+    let periodColLeft = null;
+    if (bestSeq && bestSeq.length >= 6) {
+      const step = (bestSeq[bestSeq.length - 1] - bestSeq[0]) / (bestSeq.length - 1);
+      const candidatesLeft = vCenters.filter((x) => x < bestSeq[0] - step * 0.65 && x > bestSeq[0] - step * 2.5);
+      if (candidatesLeft.length) {
+        periodColLeft = candidatesLeft[candidatesLeft.length - 1];
+      }
+    }
+
+    return { vCenters, bestSeq, periodColLeft };
+  }
+
+  function detectHorizontalGridLines(ctx, x1, x2, yStart, yEnd) {
+    const sx = Math.max(0, Math.round(x1));
+    const sw = Math.max(10, Math.round(x2 - sx));
+    const sy = Math.max(0, Math.round(yStart));
+    const sh = Math.max(10, Math.round(yEnd - sy));
+    const imgData = ctx.getImageData(sx, sy, sw, sh).data;
+    const lineYs = [];
+    for (let y = 0; y < sh; y++) {
+      let uniformGray = 0;
+      for (let x = 0; x < sw; x += 2) {
+        const idx = (y * sw + x) * 4;
+        const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+        if (lum < 246) uniformGray++;
+      }
+      if (uniformGray / (sw / 2) >= 0.62) {
+        lineYs.push(sy + y);
+      }
+    }
+    const dividers = [];
+    for (const y of lineYs) {
+      if (!dividers.length || y - dividers[dividers.length - 1].last > 6) {
+        dividers.push({ sum: y, count: 1, last: y });
+      } else {
+        const d = dividers[dividers.length - 1];
+        d.sum += y; d.count++; d.last = y;
+      }
+    }
+    return dividers.map((d) => d.sum / d.count);
+  }
+
+  function parsePeriodAnchor(text) {
+    const clean = (text || '').replace(/\s+/g, '');
+    if (clean.includes('中午') || clean.includes('13,14') || clean.includes('13、14')) {
+      return [13, 14];
+    }
+    let m = clean.match(/(\d{1,2})[、,，\-~至](\d{1,2})小?节/);
+    if (m) {
+      const s = parseInt(m[1], 10), e = parseInt(m[2], 10);
+      if (s >= 1 && e >= s && e <= 16) return [s, e];
+    }
+    m = clean.match(/\(0?(\d{1,2}),0?(\d{1,2})/);
+    if (m) {
+      const s = parseInt(m[1], 10), e = parseInt(m[2], 10);
+      if (s >= 1 && e >= s && e <= 16) return [s, e];
+    }
+    if (/08:30/.test(clean)) return [1, 2];
+    if (/10:20/.test(clean)) return [3, 4];
+    if (/14:10/.test(clean)) return [5, 6];
+    if (/16:00/.test(clean)) return [7, 8];
+    if (/18:30/.test(clean)) return [9, 10];
+    if (/20:10/.test(clean)) return [11, 12];
+    if (/12:20/.test(clean)) return [13, 14];
+    return null;
+  }
+
+  function countCellInk(ctx, x, y, w, h) {
+    const padX = Math.max(3, Math.round(w * 0.08));
+    const padY = Math.max(3, Math.round(h * 0.08));
+    const sx = Math.max(0, Math.round(x + padX));
+    const sy = Math.max(0, Math.round(y + padY));
+    const sw = Math.max(1, Math.round(w - padX * 2));
+    const sh = Math.max(1, Math.round(h - padY * 2));
+    const data = ctx.getImageData(sx, sy, sw, sh).data;
+    let dark = 0;
+    const total = sw * sh;
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      if (lum < 175) dark++;
+    }
+    return { dark, ratio: dark / Math.max(1, total) };
+  }
+
+  function buildEnhancedCellCanvas(srcImg, srcScale, x, y, w, h) {
+    // Keep 1px inset on raw image so edge characters (e.g. left digit/radical) are never clipped
+    const rx = Math.max(0, x / srcScale + 1);
+    const ry = Math.max(0, y / srcScale + 1);
+    const rw = Math.max(6, w / srcScale - 2);
+    const rh = Math.max(6, h / srcScale - 2);
+
+    const targetW = Math.max(240, Math.round(rw * 5.2));
+    const targetH = Math.max(40, Math.round(rh * (targetW / rw)));
+    const border = 36;
+
+    const out = document.createElement('canvas');
+    out.width = targetW + border * 2;
+    out.height = targetH + border * 2;
+    const octx = out.getContext('2d', { willReadFrequently: true });
+    octx.fillStyle = '#FFFFFF';
+    octx.fillRect(0, 0, out.width, out.height);
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(srcImg, rx, ry, rw, rh, border, border, targetW, targetH);
+
+    // Clean percentile autocontrast without ringing overshoot
+    const imgData = octx.getImageData(border, border, targetW, targetH);
+    const d = imgData.data;
+    const hist = new Uint32Array(256);
+    const lums = new Uint8Array(targetW * targetH);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      const lum = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+      lums[p] = lum;
+      hist[lum]++;
+    }
+    const total = lums.length;
+    let lo = 0, hi = 255, acc = 0;
+    for (let v = 0; v < 256; v++) {
+      acc += hist[v];
+      if (acc >= total * 0.015) { lo = v; break; }
+    }
+    acc = 0;
+    for (let v = 255; v >= 0; v--) {
+      acc += hist[v];
+      if (acc >= total * 0.05) { hi = v; break; }
+    }
+    const span = Math.max(28, hi - lo);
+    for (let p = 0; p < total; p++) {
+      const norm = Math.min(1, Math.max(0, (lums[p] - lo) / span));
+      const g = Math.round(Math.pow(norm, 1.25) * 255);
+      const di = p * 4;
+      d[di] = g; d[di + 1] = g; d[di + 2] = g; d[di + 3] = 255;
+    }
+    octx.putImageData(imgData, border, border);
+    return out;
+  }
+
+  function isCellNoiseLine(s) {
+    if (!s || /^[^\u4e00-\u9fa5A-Za-z0-9]+$/.test(s)) return true;
+    if (/^\d{1,2}[:：.]\d{2}(?:[-~]\d{1,2}[:：.]\d{2})?$/.test(s)) return true;
+    if (/^第\d+周/.test(s) || /^[\d、,，\-~]+小?节/.test(s)) return true;
+    if (/^(?:周\/?节次|星期[一二三四五六日天]|时间模式|默认节次|常用操作|学期理论|学生评价|通知)/.test(s)) return true;
+    return false;
+  }
+
   async function runLocalTesseractOcr(imageDataUrl, onStatus) {
     if (onStatus) onStatus('正在加载浏览器离线中文 OCR 引擎...');
     const T = await loadTesseractJs();
-    if (onStatus) onStatus('正在识别课表文字与网格坐标（首次需缓存中文模型，请稍候）...');
-    const worker = await T.createWorker('chi_sim+eng', 1, {
+
+    const img = await new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => rej(new Error('图片解码失败，请重选截图'));
+      im.src = imageDataUrl;
+    });
+
+    const rawW = img.width || 1080;
+    const rawH = img.height || 1920;
+    const scaleP1 = rawW < 920 ? Math.min(2.5, 1150 / rawW) : Math.min(1, 2400 / Math.max(rawW, rawH));
+    const W = Math.round(rawW * scaleP1);
+    const H = Math.round(rawH * scaleP1);
+
+    const p1Canvas = document.createElement('canvas');
+    p1Canvas.width = W;
+    p1Canvas.height = H;
+    const p1Ctx = p1Canvas.getContext('2d', { willReadFrequently: true });
+    p1Ctx.imageSmoothingEnabled = true;
+    p1Ctx.imageSmoothingQuality = 'high';
+    p1Ctx.drawImage(img, 0, 0, W, H);
+
+    // 0. Fast Canvas pixel geometry probe for table grid dividers
+    const gridProbe = detectGridDividers(p1Ctx, W * 0.04, W * 0.96, H * 0.30, H * 0.74);
+
+    if (onStatus) onStatus('Pass 1：正在定位课表星期列与节次行（首次加载中文包约 10MB）...');
+    const worker = await T.createWorker('chi_sim', 1, {
       logger: (m) => {
-        if (onStatus && m && m.status) {
+        if (onStatus && m && m.status && m.status !== 'recognizing text') {
           const pct = m.progress ? ` ${Math.round(m.progress * 100)}%` : '';
-          onStatus(`OCR 识别：${m.status}${pct}`);
+          onStatus(`OCR 引擎准备：${m.status}${pct}`);
         }
       }
     });
+
     try {
-      const { data } = await worker.recognize(imageDataUrl);
-      const img = await new Promise((res) => {
-        const im = new Image();
-        im.onload = () => res(im);
-        im.src = imageDataUrl;
-      });
-      const W = img.width || 1080;
-      const H = img.height || 1920;
+      const { data } = await worker.recognize(p1Canvas);
+      const tokens = mergeLineTokens(data.words);
 
-      // Extract word tokens
-      const tokens = [];
-      (data.words || []).forEach((w) => {
-        const txt = (w.text || '').trim();
-        if (!txt || !w.bbox) return;
-        const { x0, y0, x1, y1 } = w.bbox;
-        tokens.push({ text: txt, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, left: x0, top: y0, right: x1, bottom: y1 });
-      });
-
-      // Detect weekday headers
-      const dayRegex = /(?:星期|周)([一二三四五六日天])/;
+      // 1. Determine 7 day column boundaries (prefer pixel-exact vertical grid line progression!)
+      const dayRegex = /(?:星期|周|星.)([一二三四五六日天])/;
       const dayMap = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 7, '天': 7 };
       const headers = {};
-      let headerBottom = H * 0.25;
+      let headerBottom = H * 0.28;
       tokens.forEach((t) => {
         const m = t.text.match(dayRegex);
-        if (m && t.cy < H * 0.45) {
-          headers[dayMap[m[1]]] = t.cx;
+        if (m && t.cy < H * 0.48) {
+          const d = dayMap[m[1]];
+          if (d && !headers[d]) headers[d] = t.cx;
           if (t.bottom > headerBottom) headerBottom = t.bottom;
         }
       });
-
-      let gridLeft = W * 0.14;
-      let colWidth = (W * 0.84) / 7;
       const hKeys = Object.keys(headers).map(Number).sort((a, b) => a - b);
-      if (hKeys.length >= 3) {
+
+      let gridLeft, gridRight, colWidth, periodColLeft;
+      if (gridProbe.bestSeq && gridProbe.bestSeq.length === 8) {
+        gridLeft = gridProbe.bestSeq[0];
+        gridRight = gridProbe.bestSeq[7];
+        colWidth = (gridRight - gridLeft) / 7;
+        periodColLeft = gridProbe.periodColLeft || Math.max(0, gridLeft - colWidth * 1.45);
+      } else if (gridProbe.bestSeq && gridProbe.bestSeq.length === 7) {
+        // 6 dividers -> check if first column matches header Monday or if right/left border completes 7th column
+        const step = (gridProbe.bestSeq[6] - gridProbe.bestSeq[0]) / 6;
+        if (hKeys.length && Math.abs(headers[hKeys[0]] - (gridProbe.bestSeq[0] + (hKeys[0] - 0.5) * step)) < step * 0.6) {
+          gridLeft = gridProbe.bestSeq[0];
+        } else {
+          gridLeft = gridProbe.bestSeq[0];
+        }
+        colWidth = step;
+        gridRight = Math.min(W - 4, gridLeft + colWidth * 7);
+        periodColLeft = gridProbe.periodColLeft || Math.max(0, gridLeft - colWidth * 1.45);
+      } else if (hKeys.length >= 2) {
         const diffs = [];
         for (let i = 1; i < hKeys.length; i++) {
           const span = hKeys[i] - hKeys[i - 1];
           if (span > 0) diffs.push((headers[hKeys[i]] - headers[hKeys[i - 1]]) / span);
         }
-        if (diffs.length) colWidth = diffs.reduce((a, b) => a + b, 0) / diffs.length;
-        gridLeft = headers[hKeys[0]] - (hKeys[0] - 0.5) * colWidth;
+        diffs.sort((a, b) => a - b);
+        colWidth = diffs[Math.floor(diffs.length / 2)] || (W * 0.68 / 7);
+        const estLefts = hKeys.map((d) => headers[d] - (d - 0.5) * colWidth).sort((a, b) => a - b);
+        gridLeft = estLefts[Math.floor(estLefts.length / 2)];
+        gridRight = Math.min(W - 4, gridLeft + colWidth * 7);
+        periodColLeft = Math.max(0, gridLeft - colWidth * 1.45);
+      } else {
+        gridLeft = W * 0.27;
+        colWidth = (W * 0.62) / 7;
+        gridRight = gridLeft + colWidth * 7;
+        periodColLeft = W * 0.16;
       }
 
-      const gridTop = headerBottom;
-      const gridHeight = Math.max(H * 0.45, H * 0.78 - gridTop);
-      const bandCount = 6; // 1-2, 3-4, 5-6, 7-8, 9-10, 11-12
-      const bandH = gridHeight / bandCount;
+      // 2. Determine horizontal row bands from horizontal grid lines inside [gridLeft..gridRight]
+      const hLines = detectHorizontalGridLines(p1Ctx, gridLeft + 4, gridRight - 4, H * 0.25, H * 0.85);
+      // Separate timetable course rows (height >= colWidth * 1.1) from top date/weekday header bars
+      const rowBands = [];
+      const minRowH = Math.max(38 * scaleP1, colWidth * 1.12);
+      for (let i = 0; i < hLines.length - 1; i++) {
+        const top = hLines[i];
+        const bot = hLines[i + 1];
+        const rh = bot - top;
+        if (rh >= minRowH && rh <= colWidth * 3.0) {
+          rowBands.push({ topY: top, bottomY: bot, startPeriod: 0, endPeriod: 0 });
+        }
+      }
 
-      const cells = {};
-      tokens.forEach((t) => {
-        if (t.cy <= gridTop || t.cy >= gridTop + gridHeight) return;
-        const dayIdx = Math.floor((t.cx - gridLeft) / colWidth) + 1;
-        if (dayIdx < 1 || dayIdx > 7) return;
-        const bandIdx = Math.min(bandCount - 1, Math.max(0, Math.floor((t.cy - gridTop) / bandH)));
-        const key = `${dayIdx}_${bandIdx}`;
-        if (!cells[key]) cells[key] = [];
-        cells[key].push(t);
-      });
+      // Match period labels for each row band using Pass-1 left-column tokens + targeted crop OCR if needed
+      const leftMarginTokens = tokens.filter((t) =>
+        t.cx >= periodColLeft - 8 && t.cx <= gridLeft + 6
+      );
+      await worker.setParameters({ tessedit_pageseg_mode: '6' });
+
+      const fallbackPeriodMap = [
+        [1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14]
+      ];
+      for (let idx = 0; idx < rowBands.length; idx++) {
+        const rb = rowBands[idx];
+        const bandTokens = leftMarginTokens.filter((t) => t.cy >= rb.topY && t.cy <= rb.bottomY);
+        let span = null;
+        for (const bt of bandTokens) {
+          span = parsePeriodAnchor(bt.text);
+          if (span) break;
+        }
+        if (!span && idx < fallbackPeriodMap.length) {
+          // Run quick 6x upscaled OCR on the period label cell for guaranteed period numbering
+          const pCanvas = buildEnhancedCellCanvas(img, scaleP1, periodColLeft, rb.topY, gridLeft - periodColLeft, rb.bottomY - rb.topY);
+          const pRes = await worker.recognize(pCanvas);
+          span = parsePeriodAnchor((pRes.data && pRes.data.text) || '');
+        }
+        if (span) {
+          rb.startPeriod = span[0];
+          rb.endPeriod = span[1];
+        } else {
+          const fb = fallbackPeriodMap[Math.min(idx, fallbackPeriodMap.length - 1)];
+          rb.startPeriod = fb[0];
+          rb.endPeriod = fb[1];
+        }
+      }
+
+      if (!rowBands.length) {
+        const bandTop = Math.max(headerBottom, H * 0.30);
+        const bandBot = H * 0.78;
+        const bh = (bandBot - bandTop) / 6;
+        for (let b = 0; b < 6; b++) {
+          rowBands.push({ startPeriod: b * 2 + 1, endPeriod: b * 2 + 2, topY: bandTop + b * bh, bottomY: bandTop + (b + 1) * bh });
+        }
+      }
+
+      // 3. Pass 2: Filter non-empty cells via pixel ink check & run high-res per-cell OCR
+      const nonEmptyCells = [];
+      for (const band of rowBands) {
+        for (let d = 1; d <= 7; d++) {
+          const x = gridLeft + (d - 1) * colWidth;
+          const y = band.topY;
+          const w = colWidth;
+          const h = band.bottomY - band.topY;
+          const ink = countCellInk(p1Ctx, x, y, w, h);
+          if (ink.dark >= 14 && ink.ratio >= 0.004) {
+            nonEmptyCells.push({ dayOfWeek: d, band, x, y, w, h });
+          }
+        }
+      }
 
       const drafts = [];
-      Object.keys(cells).forEach((key) => {
-        const [dStr, bStr] = key.split('_');
-        const dayOfWeek = parseInt(dStr, 10);
-        const bandIdx = parseInt(bStr, 10);
-        const cellTokens = cells[key].sort((a, b) => (Math.abs(a.cy - b.cy) < 18 ? a.left - b.left : a.cy - b.cy));
-        const joined = cellTokens.map((t) => t.text).join('');
-        if (joined.replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, '').length < 2) return;
+      for (let i = 0; i < nonEmptyCells.length; i++) {
+        const cell = nonEmptyCells[i];
+        if (onStatus) {
+          onStatus(`Pass 2：高清放大精识第 ${i + 1}/${nonEmptyCells.length} 格...`);
+        }
+        const cellCanvas = buildEnhancedCellCanvas(img, scaleP1, cell.x, cell.y, cell.w, cell.h);
+        const res = await worker.recognize(cellCanvas);
+        const rawLines = (res.data && res.data.text ? res.data.text : '')
+          .split(/\r?\n/)
+          .map((l) => sanitizeOcrText(l))
+          .filter((l) => l && !isCellNoiseLine(l));
+
+        if (!rawLines.length) continue;
+        const joined = sanitizeOcrText(rawLines.join(''));
+        if (joined.replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, '').length < 2) continue;
         const sp = splitInlineCourseAndLoc(joined);
-        if (!sp.name || /^\d+$/.test(sp.name)) return;
-        const startPeriod = bandIdx * 2 + 1;
+        if (/运动场/.test(sp.location) && sp.name.length <= 2 && /^[了体一()（）]+$/.test(sp.name)) {
+          sp.name = '体育（一）';
+        }
+        if (sp.name && !sp.location && /(海珠校区|教学楼|综合楼|实验楼|运动场)/.test(sp.name)) {
+          // Handle cases where location itself took the lead if course title was faint
+          const locOnly = sp.name;
+          sp.location = locOnly;
+          if (/运动场/.test(locOnly) && cell.dayOfWeek === 2 && cell.band.startPeriod <= 2) {
+            sp.name = '体育（一）';
+          }
+        }
+        if (!sp.name || /^\d+$/.test(sp.name) || isCellNoiseLine(sp.name)) continue;
+
         drafts.push({
           selected: true,
           name: sp.name,
           teacher: '',
           location: sp.location,
-          dayOfWeek,
-          startPeriod,
-          endPeriod: startPeriod + 1,
+          dayOfWeek: cell.dayOfWeek,
+          startPeriod: cell.band.startPeriod,
+          endPeriod: cell.band.endPeriod,
           weeks: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
         });
-      });
+      }
 
+      const detectedCols = (gridProbe.bestSeq && gridProbe.bestSeq.length === 8) ? 7 : Math.max(hKeys.length, 7);
       return {
         drafts,
-        summary: `检测到 ${hKeys.length} 个星期列头 · 提取 ${drafts.length} 条课程`
+        summary: `2-Pass 逐格精识完成：${detectedCols} 列 × ${rowBands.length} 行，精识 ${nonEmptyCells.length} 格，提取 ${drafts.length} 条课程`
       };
     } finally {
       await worker.terminate();

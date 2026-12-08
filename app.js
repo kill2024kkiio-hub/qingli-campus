@@ -750,20 +750,20 @@ function handleOcrFilePicked(input) {
   reader.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const maxDim = 1600;
+      const maxDim = 2400;
       const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.width * scale));
       c.height = Math.max(1, Math.round(img.height * scale));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      selectedOcrDataUrl = c.toDataURL('image/jpeg', 0.92);
+      selectedOcrDataUrl = c.toDataURL('image/jpeg', 0.95);
       const wrap = document.getElementById('ocr-preview-wrap');
       const prev = document.getElementById('ocr-preview-img');
       if (wrap && prev) {
         prev.src = selectedOcrDataUrl;
         wrap.style.display = 'block';
       }
-      statusEl.textContent = `已加载截图 (${c.width}×${c.height})，请点击上方按钮开始识图`;
+      statusEl.textContent = `已加载高清截图 (${c.width}×${c.height})，请点击「2-Pass 离线中文识图」`;
     };
     img.onerror = () => {
       selectedOcrDataUrl = reader.result;
@@ -790,6 +790,29 @@ function readSelectedOcrFile() {
   });
 }
 
+function resetOcrImport() {
+  selectedOcrDataUrl = null;
+  activeImportDrafts = [];
+  const inp = document.getElementById('ocr-file-input');
+  if (inp) inp.value = '';
+  const wrap = document.getElementById('ocr-preview-wrap');
+  if (wrap) wrap.style.display = 'none';
+  document.getElementById('import-draft-box').style.display = 'none';
+  document.getElementById('ocr-status').textContent = '已清空，请重新选择课表截图';
+}
+
+function openOcrZoom() {
+  if (!selectedOcrDataUrl) return;
+  const z = document.getElementById('ocr-zoom-img');
+  if (z) z.src = selectedOcrDataUrl;
+  openModal('modal-ocr-zoom');
+}
+
+function removeImportDraft(idx) {
+  activeImportDrafts.splice(idx, 1);
+  renderImportDrafts(activeImportDrafts, document.getElementById('ocr-status').textContent);
+}
+
 function renderImportDrafts(drafts, summaryText) {
   activeImportDrafts = drafts || [];
   const box = document.getElementById('import-draft-box');
@@ -802,16 +825,17 @@ function renderImportDrafts(drafts, summaryText) {
   box.style.display = 'block';
   if (summaryText) document.getElementById('ocr-status').textContent = summaryText;
   list.innerHTML = activeImportDrafts.map((d, idx) =>
-    `<div class="glass card" style="padding:10px;display:grid;gap:6px;">
+    `<div class="glass card" style="padding:11px;display:grid;gap:7px;">
       <div style="display:flex;gap:8px;align-items:center;">
         <input type="checkbox" ${d.selected !== false ? 'checked' : ''} style="width:auto;" onchange="activeImportDrafts[${idx}].selected=this.checked" />
-        <input value="${escapeHtml(d.name)}" onchange="activeImportDrafts[${idx}].name=this.value" style="padding:6px 8px;font-size:13px;" />
+        <input value="${escapeHtml(d.name)}" placeholder="课程名" onchange="activeImportDrafts[${idx}].name=this.value" style="padding:7px 9px;font-size:13px;font-weight:600;flex:1;" />
+        <button class="btn btn-danger btn-sm" style="padding:6px 10px;" onclick="removeImportDraft(${idx})">删</button>
       </div>
-      <div style="display:grid;grid-template-columns:1.3fr 0.7fr 0.7fr 0.7fr;gap:6px;">
-        <input value="${escapeHtml(d.location || '')}" placeholder="教室" onchange="activeImportDrafts[${idx}].location=this.value" style="padding:6px;font-size:12px;" />
-        <input type="number" min="1" max="7" value="${d.dayOfWeek}" onchange="activeImportDrafts[${idx}].dayOfWeek=+this.value" style="padding:6px;font-size:12px;" />
-        <input type="number" min="1" max="14" value="${d.startPeriod}" onchange="activeImportDrafts[${idx}].startPeriod=+this.value" style="padding:6px;font-size:12px;" />
-        <input type="number" min="1" max="14" value="${d.endPeriod}" onchange="activeImportDrafts[${idx}].endPeriod=+this.value" style="padding:6px;font-size:12px;" />
+      <div style="display:grid;grid-template-columns:1.5fr 0.7fr 0.7fr 0.7fr;gap:6px;">
+        <div><label class="small-lbl" style="font-size:10px;">教室</label><input value="${escapeHtml(d.location || '')}" placeholder="教室" onchange="activeImportDrafts[${idx}].location=this.value" style="padding:6px;font-size:12px;" /></div>
+        <div><label class="small-lbl" style="font-size:10px;">星期</label><input type="number" min="1" max="7" value="${d.dayOfWeek}" onchange="activeImportDrafts[${idx}].dayOfWeek=+this.value" style="padding:6px;font-size:12px;" /></div>
+        <div><label class="small-lbl" style="font-size:10px;">起节</label><input type="number" min="1" max="14" value="${d.startPeriod}" onchange="activeImportDrafts[${idx}].startPeriod=+this.value" style="padding:6px;font-size:12px;" /></div>
+        <div><label class="small-lbl" style="font-size:10px;">止节</label><input type="number" min="1" max="14" value="${d.endPeriod}" onchange="activeImportDrafts[${idx}].endPeriod=+this.value" style="padding:6px;font-size:12px;" /></div>
       </div>
     </div>`
   ).join('');

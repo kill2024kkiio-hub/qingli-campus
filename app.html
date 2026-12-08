@@ -235,13 +235,17 @@
 
       <!-- OCR Panel -->
       <div id="imp-panel-ocr">
-        <p class="muted" style="font-size:12px;margin-top:0;">支持教务系统完整课表截图（自动 2D 网格识别并修正楼栋名）。</p>
-        <input id="ocr-file-input" type="file" accept="image/*" onchange="handleOcrFilePicked(this)" style="margin-bottom:10px;" />
+        <p class="muted" style="font-size:12px;margin-top:0;">支持教务系统完整课表截图（2-Pass 逐格放大精识 + 智能纠错）。</p>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+          <input id="ocr-file-input" type="file" accept="image/*" onchange="handleOcrFilePicked(this)" style="flex:1;" />
+          <button class="btn btn-outline btn-sm" onclick="resetOcrImport()">清空重选</button>
+        </div>
         <div id="ocr-preview-wrap" style="display:none;margin-bottom:10px;text-align:center;">
-          <img id="ocr-preview-img" alt="已选课表截图" style="max-height:132px;max-width:100%;border-radius:12px;border:1px solid var(--border);" />
+          <img id="ocr-preview-img" alt="已选课表截图" onclick="openOcrZoom()" style="max-height:140px;max-width:100%;border-radius:12px;border:1px solid var(--border);cursor:zoom-in;" />
+          <div class="muted" style="font-size:11px;margin-top:4px;">轻触缩略图可放大对照原图</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-          <button class="btn btn-primary btn-sm" style="flex:1;" onclick="startLocalOcr()">离线中文 OCR 识图</button>
+          <button class="btn btn-primary btn-sm" style="flex:1;" onclick="startLocalOcr()">2-Pass 离线中文识图</button>
           <button class="btn btn-emerald btn-sm" style="flex:1;" onclick="startVisionAiOcr()">Vision AI 识图</button>
         </div>
         <details style="margin-bottom:10px;">
@@ -275,15 +279,23 @@
         </div>
       </div>
 
-      <!-- Draft Preview List -->
+      <!-- Draft Preview List (spacious natural modal scroll) -->
       <div id="import-draft-box" style="display:none;margin-top:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <strong style="font-size:13px;">待导入课程核对（可勾选修改）</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:13px;">待导入课程核对（可编辑或删减）</strong>
           <label style="font-size:12px;"><input id="import-overwrite" type="checkbox" checked style="width:auto;" /> 覆盖当前课表</label>
         </div>
-        <div id="import-draft-list" style="display:grid;gap:8px;max-height:240px;overflow-y:auto;margin-bottom:10px;"></div>
+        <div id="import-draft-list" style="display:grid;gap:8px;margin-bottom:12px;"></div>
         <button class="btn btn-primary" style="width:100%;" onclick="commitImportDrafts()">确认导入所选课程</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Full-Size OCR Screenshot Lightbox -->
+  <div id="modal-ocr-zoom" class="modal-backdrop" onclick="closeModal('modal-ocr-zoom')" style="z-index:90;">
+    <div style="max-width:min(96vw,720px);max-height:92vh;overflow:auto;text-align:center;" onclick="event.stopPropagation()">
+      <img id="ocr-zoom-img" alt="高清原图对照" style="width:100%;height:auto;border-radius:16px;display:block;" />
+      <button class="btn btn-primary btn-sm" style="margin-top:10px;" onclick="closeModal('modal-ocr-zoom')">关闭放大预览</button>
     </div>
   </div>
 
