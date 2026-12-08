@@ -403,18 +403,39 @@
     return 'javascript:' + encodeURIComponent(code);
   }
 
-  // ---------------- Local Browser OCR (Tesseract.js@5) ----------------
+  // ---------------- Local Browser OCR (Tesseract.js@5 with multi-CDN fallback) ----------------
   let tesseractPromise = null;
+  function loadScriptUrl(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => (global.Tesseract ? resolve(global.Tesseract) : reject(new Error('Loaded empty')));
+      s.onerror = () => reject(new Error('Script load failed: ' + src));
+      document.head.appendChild(s);
+    });
+  }
+
   function loadTesseractJs() {
     if (global.Tesseract) return Promise.resolve(global.Tesseract);
     if (tesseractPromise) return tesseractPromise;
-    tesseractPromise = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-      s.onload = () => resolve(global.Tesseract);
-      s.onerror = () => reject(new Error('无法加载离线 OCR 引擎（请检查网络是否通畅以首次下载中文包）'));
-      document.head.appendChild(s);
-    });
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+      'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js',
+      'https://npm.elemecdn.com/tesseract.js@5/dist/tesseract.min.js'
+    ];
+    tesseractPromise = (async () => {
+      let lastErr = null;
+      for (const u of urls) {
+        try {
+          return await loadScriptUrl(u);
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      tesseractPromise = null;
+      throw new Error('离线 OCR 引擎下载失败，请检查网络或改用 Vision AI 识图 (' + (lastErr ? lastErr.message : '') + ')');
+    })();
     return tesseractPromise;
   }
 

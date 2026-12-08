@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>清璃校园 · 官方隐私政策与免责声明</title>
+  <link rel="icon" type="image/png" href="./assets/icon-campus.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-campus.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="container">
+    <nav class="glass nav">
+      <a class="brand" href="./index.html">
+        <img src="./assets/icon-campus.png" alt="清璃校园" />
+        <span>清璃校园 · 法务与隐私中心</span>
+      </a>
+      <div style="display:flex;gap:8px;">
+        <a class="btn btn-outline btn-sm" href="./index.html">返回官网</a>
+        <a class="btn btn-primary btn-sm" href="./app.html">进入苹果网页版</a>
+      </div>
+    </nav>
+
+    <section id="privacy" class="glass card" style="margin-bottom:18px;">
+      <span class="badge">更新日期：2026 年 12 月 8 日</span>
+      <h1 style="margin:10px 0 12px;font-size:24px;">清璃校园（Qingli Campus）官方隐私政策</h1>
+      <div class="muted" style="font-size:14px;line-height:1.8;white-space:pre-line;">
+清璃校园是一款坚持「纯本地运行、零广告、零账号收集」原则的校园课程表与效率工具应用（包含 Android 客户端与 iOS / 网页版）。我们高度重视您的个人信息与隐私安全，并作出以下公开承诺：
+
+1. 本地数据存储与零后台收集
+• 您的课表、课程笔记、考试倒计时、待办事项、喝水打卡及壁纸设置全部仅存储在您的本机设备内（Android 使用沙盒 DataStore 与内部存储，网页版使用浏览器 localStorage）。
+• 本软件没有开发者自建后端服务器，不会上传、追踪、出售或共享您的任何个人课表与校园行为数据。
+
+2. 教务系统导入安全机制
+• 当您使用 Android 内置「教务网一键导入」或苹果网页版「Safari 提取书签 / 粘贴解析」时，登录与数据解析完全在您本机设备当前浏览器会话中完成。
+• 本软件不会拦截、存储或外传您的教务系统账号与密码。Android 公开版默认启用严格 HTTPS 校验与防截屏录屏保护（FLAG_SECURE），并禁止 adb backup 与云备份导出本地隐私数据。
+
+3. 截图识图与可选 AI 接口
+• 离线识图在您的设备本地直接运行（Android 使用 ML Kit 中文离线识别；网页版在浏览器本地执行 Tesseract.js 识别），不将截图上传至开发者服务器。
+• 仅当您主动填写并点击使用「自定义 Vision AI 识图」时，图片才会直接发送至您本人指定的 HTTPS 模型接口地址。
+
+4. 天气服务的零定位权限实现
+• 本软件不申请 GPS 精确定位权限。您可手动搜索任意城市获取 Open-Meteo 天气；仅当您触发「自动识别当前所在城市」时，会通过 HTTPS 向公共 IP 地理查询接口请求网络归属城市，且不持久化保存 IP。
+
+5. 本地效率工具与相册访问
+• 「多图转 A4 PDF」、「证件照按 KB 压缩」、「课表画框壁纸」均仅在您主动选取图片后于本机内存中完成处理，不上传云端。
+      </div>
+    </section>
+
+    <section id="disclaimer" class="glass card" style="margin-bottom:18px;">
+      <span class="badge" style="color:var(--emerald);background:rgba(16,185,129,0.14);">使用前请悉知</span>
+      <h2 style="margin:10px 0 12px;font-size:22px;">清璃校园（Qingli Campus）官方免责声明</h2>
+      <div class="muted" style="font-size:14px;line-height:1.8;white-space:pre-line;">
+1. 独立第三方工具声明
+• 「清璃校园 / 清璃课表」是由独立开发者制作的第三方公益免费效率工具，与广东生态工程职业学院或任何其他高校、教务系统开发商均无官方隶属或商业合作关系。
+
+2. 课表信息准确性提示
+• 因高校教务系统改版、页面结构差异、截图清晰度或 OCR 识别误差，自动导入或群消息提炼生成的课程时间、教室、周次及考试安排仅供参考。
+• 请您务必在导入确认页及日常使用中核对学校官方教务通知；因未核对导致的误课、迟到、错过考试或学业安排损失，开发者不承担连带责任。
+
+3. 账号安全与第三方接口合规
+• 请妥善保管个人教务账号密码与校园网凭据；使用自定义 Vision AI 接口时，请遵守对应服务商服务条款与费率规则。
+
+4. 系统兼容性说明
+• 部分安卓定制系统（如小米澎湃/MIUI 等）或 iOS Safari 浏览器可能对「桌面快捷方式」弹窗、浏览器本地存储配额或第三方脚本存在系统级限制，实际体验以对应系统版本为准。
+
+5. 永久免费与开源致谢
+• 本软件永久免费、无内置广告、禁止用于任何商业倒卖。项目视觉与交互参考自开源项目 Lianx-Campus（MIT License），并向所有开源贡献者致谢。
+      </div>
+    </section>
+
+    <footer style="text-align:center;margin-top:26px;font-size:13px;" class="muted">
+      清璃校园（Qingli Campus） · <a href="./index.html" style="color:var(--primary);">返回官网</a> · <a href="./app.html" style="color:var(--primary);">进入苹果网页版</a>
+    </footer>
+  </div>
+</body>
+</html>

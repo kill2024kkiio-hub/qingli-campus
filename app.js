@@ -29,14 +29,21 @@ const GDSTY_SLOTS = [
   { period: 14, startTime: '13:10', endTime: '13:50' }
 ];
 
-const PET_ACCESSORIES = [
-  { id: 'scarf', label: '冰蓝围巾', icon: '🧣', pos: 'bottom:6px;left:50%;transform:translateX(-50%);' },
-  { id: 'grad', label: '学士帽', icon: '🎓', pos: 'top:-6px;left:50%;transform:translateX(-50%);' },
-  { id: 'headphones', label: '降噪耳机', icon: '🎧', pos: 'top:12px;right:4px;' },
-  { id: 'sunglasses', label: '酷酷墨镜', icon: '🕶️', pos: 'top:22px;left:50%;transform:translateX(-50%);' },
-  { id: 'crown', label: '小皇冠', icon: '👑', pos: 'top:-8px;left:50%;transform:translateX(-50%);' },
-  { id: 'bow', label: '蝴蝶结', icon: '🎀', pos: 'top:6px;left:8px;' }
-];
+// Legal Texts (Synced with Android Official Privacy & Disclaimer)
+const LEGAL_TEXTS = {
+  privacy: `清璃校园（Qingli Campus）官方隐私政策（更新：2026年12月8日）
+
+1. 纯本地存储与零后台收集：您的课表、笔记、备考、待办与壁纸设置全部仅存储在您的本机浏览器 localStorage 中，无开发者后端服务器收集、上传或共享个人数据。
+2. 教务系统导入安全机制：通过 Safari 一键提取书签或粘贴表格解析时，均在您本机设备当前浏览器会话完成，不会收集或保存教务账号密码。
+3. 截图识图：离线中文 OCR 在您浏览器内本地执行；仅当您主动填写并点击自定义 Vision AI 接口时，图片才会直接发送至您本人指定的 HTTPS 接口。
+4. 免定位天气：不请求 GPS 精确权限，仅在同步城市天气时通过 HTTPS 查询当前网络归属城市与 Open-Meteo 天气。`,
+  disclaimer: `清璃校园（Qingli Campus）官方免责声明
+
+1. 独立工具定位：清璃课表是由独立开发者制作的免费公益第三方工具，与广东生态工程职业学院或任何高校官方均无隶属或商业关系。
+2. 课表准确性提示：因教务网改版、截图清晰度或 OCR 误差，导入生成的课程、时间、教室与考场信息仅供参考，请务必以学校官方教务通知为准。
+3. 兼容性提示：iOS Safari 浏览器可能对本地存储空间、剪切板或第三方 CDN 脚本存在系统级限制，实际体验以系统环境为准。
+4. 开源致谢：本软件永久免费无广告、禁止倒卖，视觉参考自开源项目 Lianx-Campus (MIT License)。`
+};
 
 function localIso(d) {
   const y = d.getFullYear();
@@ -75,7 +82,6 @@ function createFreshState() {
     notes: {},
     pet: {
       name: '璃小猫',
-      accessories: [],
       hydrationMl: 0,
       hydrationDate: localIso(new Date()),
       interactCount: 0
@@ -99,7 +105,8 @@ function createFreshState() {
     aiConfig: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', apiKey: '' },
     mealOptions: ['黄焖鸡米饭', '滑蛋牛肉饭', '番茄肥牛米线', '轻食鸡胸沙拉', '广式烧腊双拼', '麻辣香锅', '隆江猪脚饭'],
     theme: 'auto',
-    pomodoroDone: 0
+    pomodoroDone: 0,
+    legalAccepted: false
   };
 }
 
@@ -108,6 +115,7 @@ let currentWeek = calcCurrentWeek(state.timetable);
 let activeImportDrafts = [];
 let activeDetailKey = null;
 let activeToolId = null;
+let selectedOcrDataUrl = null;
 let pomoTimer = null;
 let pomoSeconds = 25 * 60;
 let pomoRunning = false;
@@ -495,7 +503,7 @@ function evaluatePetMood() {
   if ((state.pet.hydrationMl || 0) >= 1000 || (state.pet.interactCount || 0) >= 3) {
     return { img: './assets/pet/cat_happy.png', label: '元气满满', tip: '今天喝水很棒，继续保持好状态 ✨' };
   }
-  return { img: './assets/pet/cat_relax.png', label: '惬意陪学', tip: '轻触璃小猫互动打气，去「我的」可以换装哦~' };
+  return { img: './assets/pet/cat_relax.png', label: '惬意陪学', tip: '轻触璃小猫互动打气，按课表与饮水自动切换可爱形态 ✨' };
 }
 
 function renderPet() {
@@ -506,21 +514,11 @@ function renderPet() {
     saveState();
   }
   const mood = evaluatePetMood();
-  ['pet-sprite', 'wardrobe-sprite', 'me-pet-thumb'].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.src = mood.img;
-  });
+  const petEl = document.getElementById('pet-sprite');
+  if (petEl) petEl.src = mood.img;
   document.getElementById('pet-mood-title').textContent = `${state.pet.name} · ${mood.label}`;
   document.getElementById('pet-water-badge').textContent = `💧 ${state.pet.hydrationMl}ml`;
   document.getElementById('pet-msg').textContent = mood.tip;
-  document.getElementById('me-pet-meta').textContent = `已佩戴 ${state.pet.accessories.length} 件配饰 · 今日饮水 ${state.pet.hydrationMl}ml`;
-
-  const accHtml = state.pet.accessories.map((aid) => {
-    const item = PET_ACCESSORIES.find((x) => x.id === aid);
-    return item ? `<span class="pet-acc" style="${item.pos}">${item.icon}</span>` : '';
-  }).join('');
-  document.getElementById('pet-acc-layer').innerHTML = accHtml;
-  document.getElementById('wardrobe-acc-layer').innerHTML = accHtml;
 }
 
 function interactPet() {
@@ -528,23 +526,6 @@ function interactPet() {
   saveState();
   renderPet();
   showToast('璃小猫蹭了蹭你：今天也要顺利呀~ 🐾');
-}
-
-function openPetWardrobe() {
-  const box = document.getElementById('pet-acc-buttons');
-  box.innerHTML = PET_ACCESSORIES.map((a) => {
-    const on = state.pet.accessories.includes(a.id);
-    return `<button class="btn btn-sm ${on ? 'btn-primary' : 'btn-outline'}" onclick="togglePetAccessory('${a.id}')">${a.icon} ${a.label}</button>`;
-  }).join('');
-  renderPet();
-  openModal('modal-pet');
-}
-
-function togglePetAccessory(id) {
-  if (state.pet.accessories.includes(id)) state.pet.accessories = state.pet.accessories.filter((x) => x !== id);
-  else state.pet.accessories.push(id);
-  saveState();
-  openPetWardrobe();
 }
 
 function renderToday() {
@@ -760,14 +741,51 @@ function switchImportTab(tab) {
   });
 }
 
+function handleOcrFilePicked(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const statusEl = document.getElementById('ocr-status');
+  statusEl.textContent = '正在读取截图到内存...';
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      selectedOcrDataUrl = c.toDataURL('image/jpeg', 0.92);
+      const wrap = document.getElementById('ocr-preview-wrap');
+      const prev = document.getElementById('ocr-preview-img');
+      if (wrap && prev) {
+        prev.src = selectedOcrDataUrl;
+        wrap.style.display = 'block';
+      }
+      statusEl.textContent = `已加载截图 (${c.width}×${c.height})，请点击上方按钮开始识图`;
+    };
+    img.onerror = () => {
+      selectedOcrDataUrl = reader.result;
+      statusEl.textContent = '已读取原图，请点击上方按钮开始识图';
+    };
+    img.src = reader.result;
+  };
+  reader.onerror = () => {
+    statusEl.textContent = '截图读取失败，请重新选择图片';
+  };
+  reader.readAsDataURL(file);
+}
+
 function readSelectedOcrFile() {
+  if (selectedOcrDataUrl) return Promise.resolve(selectedOcrDataUrl);
   return new Promise((res, rej) => {
     const inp = document.getElementById('ocr-file-input');
-    const file = inp.files && inp.files[0];
+    const file = inp && inp.files && inp.files[0];
     if (!file) return rej(new Error('请先选择一张课表截图'));
     const reader = new FileReader();
-    reader.onload = () => res(reader.result);
-    reader.onerror = rej;
+    reader.onload = () => { selectedOcrDataUrl = reader.result; res(reader.result); };
+    reader.onerror = () => rej(new Error('读取图片失败，请重选截图'));
     reader.readAsDataURL(file);
   });
 }
@@ -948,12 +966,24 @@ async function handleHashImport() {
   }
 }
 
-// ---------------- 7 Local Campus Tools ----------------
-function openTool(id) {
+// ---------------- 7 Local Campus Tools (In-Place Accordion) ----------------
+function toggleTool(id) {
+  const item = document.getElementById('tool-item-' + id);
+  if (!item) return;
+  const willOpen = !item.classList.contains('open');
+  document.querySelectorAll('#tab-tools .tool-item').forEach((el) => el.classList.remove('open'));
+  if (!willOpen) {
+    activeToolId = null;
+    return;
+  }
   activeToolId = id;
-  const stage = document.getElementById('tool-stage');
-  stage.style.display = 'block';
-  stage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  item.classList.add('open');
+  renderToolBody(id);
+}
+
+function renderToolBody(id) {
+  const body = document.getElementById('tool-body-' + id);
+  if (!body) return;
 
   if (id === 'stats') {
     const courses = state.timetable.courses || [];
@@ -965,15 +995,13 @@ function openTool(id) {
       if (s.dayOfWeek >= 1 && s.dayOfWeek <= 7) dayCounts[s.dayOfWeek - 1]++;
     }));
     const busiestIdx = dayCounts.indexOf(Math.max(...dayCounts));
-    stage.innerHTML = `<h3 style="margin-top:0;">📊 学期课表统计</h3>
-      <div class="grid-3">
-        <div class="glass card" style="padding:12px;"><div class="muted" style="font-size:12px;">课程总数</div><strong style="font-size:22px;">${courses.length} 门</strong></div>
-        <div class="glass card" style="padding:12px;"><div class="muted" style="font-size:12px;">周排课时段</div><strong style="font-size:22px;">${totalSessions} 节次</strong></div>
-        <div class="glass card" style="padding:12px;"><div class="muted" style="font-size:12px;">最忙一天 / 早八</div><strong style="font-size:18px;">周${DAYS[busiestIdx]} / ${morning8} 次</strong></div>
+    body.innerHTML = `<div class="grid-3">
+        <div class="glass card" style="padding:12px;"><div class="muted" style="font-size:12px;">课程总数</div><strong style="font-size:20px;">${courses.length} 门</strong></div>
+        <div class="glass card" style="padding:12px;"><div class="muted" style="font-size:12px;">周排课时段</div><strong style="font-size:20px;">${totalSessions} 节次</strong></div>
+        <div class="glass card" style="padding:12px;"><div class="muted" style="font-size:12px;">最忙一天 / 早八</div><strong style="font-size:17px;">周${DAYS[busiestIdx]} / ${morning8} 次</strong></div>
       </div>`;
   } else if (id === 'grade') {
-    stage.innerHTML = `<h3 style="margin-top:0;">🎯 期末目标分计算器</h3>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+    body.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
         <div><label class="small-lbl">当前平时分</label><input id="tg-reg" type="number" value="88" /></div>
         <div><label class="small-lbl">平时分占比(%)</label><input id="tg-w" type="number" value="40" /></div>
         <div><label class="small-lbl">总评目标分</label><input id="tg-target" type="number" value="75" /></div>
@@ -985,35 +1013,30 @@ function openTool(id) {
     renderPomoStage();
   } else if (id === 'water') {
     const pct = Math.min(100, Math.round((state.pet.hydrationMl / 2000) * 100));
-    stage.innerHTML = `<h3 style="margin-top:0;">💧 今日喝水打卡（与璃小猫同步）</h3>
-      <p style="font-size:15px;">今日已饮水：<strong>${state.pet.hydrationMl} ml</strong> / 2000 ml (${pct}%)</p>
+    body.innerHTML = `<p style="font-size:14px;margin-top:0;">今日已饮水：<strong>${state.pet.hydrationMl} ml</strong> / 2000 ml (${pct}%)</p>
       <div style="height:10px;border-radius:99px;background:rgba(148,163,184,0.25);overflow:hidden;margin-bottom:12px;"><div style="height:100%;width:${pct}%;background:var(--primary);"></div></div>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-primary btn-sm" onclick="addWater(250)">+ 喝一杯 (250ml)</button>
         <button class="btn btn-emerald btn-sm" onclick="addWater(500)">+ 喝一瓶 (500ml)</button>
         <button class="btn btn-outline btn-sm" onclick="addWater(-250)">撤回</button>
       </div>`;
   } else if (id === 'meal') {
-    stage.innerHTML = `<h3 style="margin-top:0;">🍜 今天吃什么抽签</h3>
-      <p class="muted" style="font-size:12px;">候选池：${state.mealOptions.map(escapeHtml).join(' · ')}</p>
+    body.innerHTML = `<p class="muted" style="font-size:12px;margin-top:0;">候选池：${state.mealOptions.map(escapeHtml).join(' · ')}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <button class="btn btn-primary" onclick="spinMeal()">🎲 帮我抽一顿！</button>
+        <button class="btn btn-primary btn-sm" onclick="spinMeal()">🎲 帮我抽一顿！</button>
         <button class="btn btn-outline btn-sm" onclick="addMealOption()">+ 添加想吃的</button>
       </div>
-      <div id="meal-result" style="font-size:20px;font-weight:800;color:var(--primary);"></div>`;
+      <div id="meal-result" style="font-size:18px;font-weight:800;color:var(--primary);"></div>`;
   } else if (id === 'pdf') {
-    stage.innerHTML = `<h3 style="margin-top:0;">📄 多图转 A4 PDF（纯离线合成）</h3>
-      <p class="muted" style="font-size:12px;">选择多张作业或笔记照片，纯浏览器直接生成标准 A4 PDF 文档并下载。</p>
-      <input id="pdf-files" type="file" accept="image/*" multiple style="margin-bottom:10px;" />
-      <button class="btn btn-primary" onclick="runPdfTool()">立即合成下载 A4 PDF</button>`;
+    body.innerHTML = `<input id="pdf-files" type="file" accept="image/*" multiple style="margin-bottom:10px;" />
+      <button class="btn btn-primary btn-sm" onclick="runPdfTool()">立即合成下载 A4 PDF</button>`;
   } else if (id === 'idphoto') {
-    stage.innerHTML = `<h3 style="margin-top:0;">🪪 证件照按 KB 压缩</h3>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+    body.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
         <div><label class="small-lbl">目标体积上限 (KB)</label><input id="id-kb" type="number" value="40" min="10" max="500" /></div>
         <div><label class="small-lbl">尺寸比例</label><select id="id-ratio"><option value="orig">保持原比例</option><option value="1inch">标准一寸 (295×413)</option><option value="2inch">标准二寸 (413×579)</option></select></div>
       </div>
       <input id="id-file" type="file" accept="image/*" style="margin-bottom:10px;" />
-      <button class="btn btn-primary" onclick="runIdPhotoTool()">压缩并生成下载</button>
+      <button class="btn btn-primary btn-sm" onclick="runIdPhotoTool()">压缩并生成下载</button>
       <div id="id-result" style="margin-top:10px;"></div>`;
   }
 }
@@ -1030,10 +1053,12 @@ function calcTargetScore() {
 }
 
 function renderPomoStage() {
+  const box = document.getElementById('tool-body-pomo');
+  if (!box) return;
   const mm = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
   const ss = String(pomoSeconds % 60).padStart(2, '0');
-  document.getElementById('tool-stage').innerHTML = `<h3 style="margin-top:0;">🍅 番茄专注钟（已完成 ${state.pomodoroDone || 0} 次）</h3>
-    <div style="font-size:44px;font-weight:800;letter-spacing:2px;margin:10px 0;">${mm}:${ss}</div>
+  box.innerHTML = `<div class="muted" style="font-size:12px;">累计已完成 ${state.pomodoroDone || 0} 个专注番茄</div>
+    <div style="font-size:40px;font-weight:800;letter-spacing:2px;margin:8px 0 12px;">${mm}:${ss}</div>
     <div style="display:flex;gap:8px;">
       <button class="btn btn-primary btn-sm" onclick="togglePomo()">${pomoRunning ? '暂停计时' : '开始专注'}</button>
       <button class="btn btn-outline btn-sm" onclick="resetPomo()">重置 25 分钟</button>
@@ -1074,7 +1099,7 @@ function addWater(delta) {
   state.pet.hydrationMl = Math.max(0, (state.pet.hydrationMl || 0) + delta);
   saveState();
   renderPet();
-  openTool('water');
+  renderToolBody('water');
 }
 
 function spinMeal() {
@@ -1088,7 +1113,7 @@ function addMealOption() {
   if (m && m.trim()) {
     state.mealOptions.push(m.trim());
     saveState();
-    openTool('meal');
+    renderToolBody('meal');
   }
 }
 
@@ -1170,11 +1195,38 @@ function importJsonBackup(input) {
 
 function clearAllCourses() {
   if (!confirm('确定要清空当前所有课程、备考和待办记录，恢复到全新空白状态吗？')) return;
+  const accepted = state.legalAccepted;
   state = createFreshState();
+  state.legalAccepted = accepted;
   saveState();
   currentWeek = 1;
   renderAll();
   showToast('已清空并恢复全新空白状态');
+}
+
+// ---------------- Legal & Privacy Modals ----------------
+function openLegalModal(tab) {
+  switchLegalTab(tab || 'privacy');
+  openModal('modal-legal');
+}
+
+function switchLegalTab(tab) {
+  document.getElementById('leg-tab-privacy').classList.toggle('active', tab === 'privacy');
+  document.getElementById('leg-tab-disclaimer').classList.toggle('active', tab === 'disclaimer');
+  document.getElementById('legal-modal-body').textContent = LEGAL_TEXTS[tab] || LEGAL_TEXTS.privacy;
+}
+
+function switchConsentTab(tab) {
+  document.getElementById('con-tab-privacy').classList.toggle('active', tab === 'privacy');
+  document.getElementById('con-tab-disclaimer').classList.toggle('active', tab === 'disclaimer');
+  document.getElementById('consent-modal-body').textContent = LEGAL_TEXTS[tab] || LEGAL_TEXTS.privacy;
+}
+
+function acceptWebLegal() {
+  state.legalAccepted = true;
+  saveState();
+  closeModal('modal-legal-consent');
+  showToast('已确认官方隐私政策与免责声明');
 }
 
 // ---------------- Navigation & Modals ----------------
@@ -1208,3 +1260,7 @@ window.addEventListener('hashchange', handleHashImport);
 renderAll();
 syncIpWeather(false);
 handleHashImport();
+if (!state.legalAccepted) {
+  switchConsentTab('privacy');
+  openModal('modal-legal-consent');
+}

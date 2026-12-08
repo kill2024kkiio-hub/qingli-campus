@@ -81,16 +81,14 @@
       <div class="glass card" style="display:flex;align-items:center;gap:14px;margin-bottom:12px;" onclick="interactPet()">
         <div class="pet-stage" id="pet-stage">
           <img id="pet-sprite" src="./assets/pet/cat_relax.png" alt="璃小猫" />
-          <div id="pet-acc-layer"></div>
         </div>
         <div style="flex:1;min-width:160px;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong id="pet-mood-title">璃小猫 · 惬意小憩</strong>
             <span class="badge" id="pet-water-badge" style="font-size:11px;">💧 0ml</span>
           </div>
-          <div id="pet-msg" class="muted" style="font-size:12px;margin-top:4px;">轻触璃小猫互动打气，去「我的」可以给它换装哦~</div>
+          <div id="pet-msg" class="muted" style="font-size:12px;margin-top:4px;">轻触璃小猫互动打气，按课表与饮水自动切换可爱形态 ✨</div>
         </div>
-        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openPetWardrobe()">换装</button>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
@@ -109,34 +107,70 @@
       <div id="today-todos" style="display:grid;gap:8px;"></div>
     </section>
 
-    <!-- Tab 3: 工具 -->
+    <!-- Tab 3: 工具（就地手风琴展开） -->
     <section id="tab-tools" style="display:none;">
-      <div class="grid-2" style="margin-bottom:14px;">
-        <div class="glass card list-row" onclick="openTool('stats')"><div><strong>📊 学期课表统计</strong><div class="muted" style="font-size:12px;">总学时、早八次数与忙碌排行</div></div><span>›</span></div>
-        <div class="glass card list-row" onclick="openTool('grade')"><div><strong>🎯 期末目标分计算</strong><div class="muted" style="font-size:12px;">按平时分权重算出期末及格/高分线</div></div><span>›</span></div>
-        <div class="glass card list-row" onclick="openTool('pomo')"><div><strong>🍅 番茄专注钟</strong><div class="muted" style="font-size:12px;">25 分钟沉浸自习计时与休息提醒</div></div><span>›</span></div>
-        <div class="glass card list-row" onclick="openTool('water')"><div><strong>💧 今日喝水打卡</strong><div class="muted" style="font-size:12px;">同步给璃小猫补充水分，每日 2000ml</div></div><span>›</span></div>
-        <div class="glass card list-row" onclick="openTool('meal')"><div><strong>🍜 今天吃什么抽签</strong><div class="muted" style="font-size:12px;">自定义食堂/美食候选池一键抽选</div></div><span>›</span></div>
-        <div class="glass card list-row" onclick="openTool('pdf')"><div><strong>📄 多图转 A4 PDF</strong><div class="muted" style="font-size:12px;">纯浏览器将作业/笔记拍照合成为 PDF</div></div><span>›</span></div>
-        <div class="glass card list-row" onclick="openTool('idphoto')"><div><strong>🪪 证件照按 KB 压缩</strong><div class="muted" style="font-size:12px;">支持一寸/二寸裁切与精确大小压测</div></div><span>›</span></div>
+      <div style="display:grid;gap:10px;">
+        <div class="glass tool-item" id="tool-item-stats">
+          <div class="tool-header" onclick="toggleTool('stats')">
+            <div><strong>📊 学期课表统计</strong><div class="muted" style="font-size:12px;">总学时、早八次数与忙碌排行</div></div>
+            <span class="tool-arrow">›</span>
+          </div>
+          <div class="tool-body" id="tool-body-stats"></div>
+        </div>
+
+        <div class="glass tool-item" id="tool-item-grade">
+          <div class="tool-header" onclick="toggleTool('grade')">
+            <div><strong>🎯 期末目标分计算</strong><div class="muted" style="font-size:12px;">按平时分权重算出期末及格/高分线</div></div>
+            <span class="tool-arrow">›</span>
+          </div>
+          <div class="tool-body" id="tool-body-grade"></div>
+        </div>
+
+        <div class="glass tool-item" id="tool-item-pomo">
+          <div class="tool-header" onclick="toggleTool('pomo')">
+            <div><strong>🍅 番茄专注钟</strong><div class="muted" style="font-size:12px;">25 分钟沉浸自习计时与休息提醒</div></div>
+            <span class="tool-arrow">›</span>
+          </div>
+          <div class="tool-body" id="tool-body-pomo"></div>
+        </div>
+
+        <div class="glass tool-item" id="tool-item-water">
+          <div class="tool-header" onclick="toggleTool('water')">
+            <div><strong>💧 今日喝水打卡</strong><div class="muted" style="font-size:12px;">同步给璃小猫补充水分，每日 2000ml</div></div>
+            <span class="tool-arrow">›</span>
+          </div>
+          <div class="tool-body" id="tool-body-water"></div>
+        </div>
+
+        <div class="glass tool-item" id="tool-item-meal">
+          <div class="tool-header" onclick="toggleTool('meal')">
+            <div><strong>🍜 今天吃什么抽签</strong><div class="muted" style="font-size:12px;">自定义食堂/美食候选池一键抽选</div></div>
+            <span class="tool-arrow">›</span>
+          </div>
+          <div class="tool-body" id="tool-body-meal"></div>
+        </div>
+
+        <div class="glass tool-item" id="tool-item-pdf">
+          <div class="tool-header" onclick="toggleTool('pdf')">
+            <div><strong>📄 多图转 A4 PDF</strong><div class="muted" style="font-size:12px;">纯浏览器将作业/笔记拍照合成为 PDF</div></div>
+            <span class="tool-arrow">›</span>
+          </div>
+          <div class="tool-body" id="tool-body-pdf"></div>
+        </div>
+
+        <div class="glass tool-item" id="tool-item-idphoto">
+          <div class="tool-header" onclick="toggleTool('idphoto')">
+            <div><strong>🪪 证件照按 KB 压缩</strong><div class="muted" style="font-size:12px;">支持一寸/二寸裁切与精确大小压测</div></div>
+            <span class="tool-arrow">›</span>
+          </div>
+          <div class="tool-body" id="tool-body-idphoto"></div>
+        </div>
       </div>
-      <div id="tool-stage" class="glass card" style="display:none;"></div>
     </section>
 
     <!-- Tab 4: 我的 -->
     <section id="tab-me" style="display:none;">
-      <div class="glass card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;cursor:pointer;" onclick="openPetWardrobe()">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <img id="me-pet-thumb" src="./assets/pet/cat_relax.png" alt="璃小猫" style="width:52px;height:52px;object-fit:contain;" />
-          <div>
-            <strong>璃小猫 · 治愈桌宠换装</strong>
-            <div id="me-pet-meta" class="muted" style="font-size:12px;">已佩戴 0 件配饰 · 点击换装</div>
-          </div>
-        </div>
-        <span>›</span>
-      </div>
-
-      <h3 style="font-size:14px;margin:12px 0 8px;">课表导入与跨端同步</h3>
+      <h3 style="font-size:14px;margin:4px 0 8px;">课表导入与跨端同步</h3>
       <div style="display:grid;gap:8px;margin-bottom:14px;">
         <div class="glass list-row" onclick="openImportCenter('ocr')"><div><strong>📸 截图识别导入课表（双引擎）</strong><div class="muted" style="font-size:12px;">支持浏览器离线中文 OCR 与自定义 Vision AI</div></div><span>›</span></div>
         <div class="glass list-row" onclick="openImportCenter('edu')"><div><strong>🌐 教务系统导入（三合一零服务器）</strong><div class="muted" style="font-size:12px;">Safari 一键书签 / 粘贴教务表格 / 广生态直连</div></div><span>›</span></div>
@@ -169,6 +203,7 @@
         <div class="glass list-row" onclick="cycleThemeMode()"><div><strong>🎨 主题外观切换</strong><div id="theme-label" class="muted" style="font-size:12px;">跟随系统</div></div><span>›</span></div>
         <div class="glass list-row" onclick="exportJsonBackup()"><div><strong>💾 导出整机 JSON 备份</strong><div class="muted" style="font-size:12px;">离线保存所有课表、待办与备考</div></div><span>›</span></div>
         <div class="glass list-row" onclick="document.getElementById('json-restore-file').click()"><div><strong>📥 从 JSON 备份恢复</strong><div class="muted" style="font-size:12px;">导入此前导出的清璃备份文件</div></div><span>›</span></div>
+        <div class="glass list-row" onclick="openLegalModal('privacy')"><div><strong>📄 官方隐私政策与免责声明</strong><div class="muted" style="font-size:12px;">纯本地原则 · 第三方声明 · 开源致谢</div></div><span>›</span></div>
         <div class="glass list-row" onclick="clearAllCourses()"><div><strong style="color:var(--danger);">🗑️ 清空当前所有课程与记录</strong><div class="muted" style="font-size:12px;">一键恢复初始空白状态</div></div><span>›</span></div>
       </div>
       <input id="json-restore-file" type="file" accept="application/json" style="display:none;" onchange="importJsonBackup(this)" />
@@ -201,7 +236,10 @@
       <!-- OCR Panel -->
       <div id="imp-panel-ocr">
         <p class="muted" style="font-size:12px;margin-top:0;">支持教务系统完整课表截图（自动 2D 网格识别并修正楼栋名）。</p>
-        <input id="ocr-file-input" type="file" accept="image/*" style="margin-bottom:10px;" />
+        <input id="ocr-file-input" type="file" accept="image/*" onchange="handleOcrFilePicked(this)" style="margin-bottom:10px;" />
+        <div id="ocr-preview-wrap" style="display:none;margin-bottom:10px;text-align:center;">
+          <img id="ocr-preview-img" alt="已选课表截图" style="max-height:132px;max-width:100%;border-radius:12px;border:1px solid var(--border);" />
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
           <button class="btn btn-primary btn-sm" style="flex:1;" onclick="startLocalOcr()">离线中文 OCR 识图</button>
           <button class="btn btn-emerald btn-sm" style="flex:1;" onclick="startVisionAiOcr()">Vision AI 识图</button>
@@ -341,16 +379,33 @@
     </div>
   </div>
 
-  <!-- Modal: Pet Wardrobe -->
-  <div id="modal-pet" class="modal-backdrop">
-    <div class="glass modal-sheet" style="display:grid;gap:10px;text-align:center;">
-      <h3 style="margin:0;">给璃小猫换装</h3>
-      <div class="pet-stage" style="margin:0 auto;width:110px;height:110px;">
-        <img id="wardrobe-sprite" src="./assets/pet/cat_relax.png" alt="璃小猫" />
-        <div id="wardrobe-acc-layer"></div>
+  <!-- Modal: Legal & Privacy -->
+  <div id="modal-legal" class="modal-backdrop">
+    <div class="glass modal-sheet" style="display:grid;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">官方隐私政策与免责声明</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-legal')">关闭</button>
       </div>
-      <div id="pet-acc-buttons" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"></div>
-      <button class="btn btn-primary" onclick="closeModal('modal-pet')">完成</button>
+      <div class="pill-tabs" style="margin-bottom:0;">
+        <button id="leg-tab-privacy" class="pill-tab active" onclick="switchLegalTab('privacy')">隐私政策</button>
+        <button id="leg-tab-disclaimer" class="pill-tab" onclick="switchLegalTab('disclaimer')">免责声明</button>
+      </div>
+      <div id="legal-modal-body" class="muted" style="font-size:12.5px;line-height:1.7;max-height:300px;overflow-y:auto;white-space:pre-line;padding:10px;border-radius:14px;background:var(--surface-subtle);"></div>
+      <a class="btn btn-outline btn-sm" href="./legal.html" target="_blank" rel="noopener">在新页面查看完整排版版</a>
+    </div>
+  </div>
+
+  <!-- Modal: First-Visit Legal Consent -->
+  <div id="modal-legal-consent" class="modal-backdrop">
+    <div class="glass modal-sheet" style="display:grid;gap:10px;">
+      <h3 style="margin:0;">欢迎使用清璃课表网页版</h3>
+      <p class="muted" style="font-size:12px;margin:0;">本工具坚持纯本地运行、零广告、不上传个人课表。使用前请查阅《官方隐私政策》与《官方免责声明》：</p>
+      <div class="pill-tabs" style="margin-bottom:0;">
+        <button id="con-tab-privacy" class="pill-tab active" onclick="switchConsentTab('privacy')">隐私政策</button>
+        <button id="con-tab-disclaimer" class="pill-tab" onclick="switchConsentTab('disclaimer')">免责声明</button>
+      </div>
+      <div id="consent-modal-body" class="muted" style="font-size:12px;line-height:1.65;max-height:220px;overflow-y:auto;white-space:pre-line;padding:10px;border-radius:14px;background:var(--surface-subtle);"></div>
+      <button class="btn btn-primary" onclick="acceptWebLegal()">同意并继续使用</button>
     </div>
   </div>
 
