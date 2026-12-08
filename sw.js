@@ -1,14 +1,23 @@
-const CACHE_NAME = 'qingli-campus-v1.1.0';
+const CACHE_NAME = 'qingli-campus-v1.2.0';
 const ASSETS = [
   './',
   './index.html',
   './app.html',
   './styles.css',
   './app.js',
+  './importers.js',
+  './tools.js',
   './manifest.webmanifest',
   './assets/icon-campus.png',
   './assets/icon-national.png',
-  './assets/cat-relax.png'
+  './assets/pet/cat_relax.png',
+  './assets/pet/cat_study.png',
+  './assets/pet/cat_happy.png',
+  './assets/pet/cat_sleep.png',
+  './assets/wallpapers/wall_ice_mist.jpg',
+  './assets/wallpapers/wall_sakura_campus.jpg',
+  './assets/wallpapers/wall_aurora_glass.jpg',
+  './assets/wallpapers/wall_warm_desk.jpg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -25,9 +34,19 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network-first for HTML/JS/CSS so updates apply immediately while staying offline-capable
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
-  );
+  const url = new URL(event.request.url);
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      fetch(event.request)
+        .then((resp) => {
+          const clone = resp.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, clone)).catch(() => {});
+          return resp;
+        })
+        .catch(() => caches.match(event.request))
+    );
+  }
 });

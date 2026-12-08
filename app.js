@@ -1,12 +1,15 @@
-const STORAGE_KEY = 'qingli_web_timetable_v1';
+// 清璃校园 Apple PWA 主应用引擎 (v1.2.0) - 纯本地存储 · 全功能对齐安卓
+'use strict';
+
+const STORAGE_KEY = 'qingli_web_state_v2';
 const DAYS = ['一', '二', '三', '四', '五', '六', '日'];
 const PALETTE = [
-  ['#E0F2FE', '#0369A1'],
-  ['#D1FAE5', '#047857'],
-  ['#FCE7F3', '#BE185D'],
-  ['#FEF3C7', '#B45309'],
-  ['#EDE9FE', '#6D28D9'],
-  ['#FFEDD5', '#C2410C']
+  ['rgba(224, 242, 254, 0.90)', '#0369A1'],
+  ['rgba(209, 250, 229, 0.90)', '#047857'],
+  ['rgba(252, 231, 243, 0.90)', '#BE185D'],
+  ['rgba(254, 243, 199, 0.90)', '#B45309'],
+  ['rgba(237, 233, 254, 0.90)', '#6D28D9'],
+  ['rgba(255, 237, 213, 0.90)', '#C2410C']
 ];
 
 const GDSTY_SLOTS = [
@@ -26,369 +29,1173 @@ const GDSTY_SLOTS = [
   { period: 14, startTime: '13:10', endTime: '13:50' }
 ];
 
+const PET_ACCESSORIES = [
+  { id: 'scarf', label: '冰蓝围巾', icon: '🧣', pos: 'bottom:6px;left:50%;transform:translateX(-50%);' },
+  { id: 'grad', label: '学士帽', icon: '🎓', pos: 'top:-6px;left:50%;transform:translateX(-50%);' },
+  { id: 'headphones', label: '降噪耳机', icon: '🎧', pos: 'top:12px;right:4px;' },
+  { id: 'sunglasses', label: '酷酷墨镜', icon: '🕶️', pos: 'top:22px;left:50%;transform:translateX(-50%);' },
+  { id: 'crown', label: '小皇冠', icon: '👑', pos: 'top:-8px;left:50%;transform:translateX(-50%);' },
+  { id: 'bow', label: '蝴蝶结', icon: '🎀', pos: 'top:6px;left:8px;' }
+];
+
+function localIso(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function getMondayIso() {
   const d = new Date();
   const day = d.getDay() || 7;
-  d.setDate(d.getDate() - (day - 1));
-  return d.toISOString().slice(0, 10);
+  const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (day - 1));
+  return localIso(mon);
 }
 
-function defaultTimetable() {
+function parseLocalDate(iso) {
+  const p = (iso || '').split('-').map(Number);
+  if (p.length !== 3 || !p[0]) return new Date();
+  return new Date(p[0], p[1] - 1, p[2]);
+}
+
+function createFreshState() {
   return {
-    id: 'web-default',
-    name: '广生态 2026 课表',
-    termStartDateIso: getMondayIso(),
-    totalWeeks: 20,
-    showWeekends: true,
-    periodSlots: GDSTY_SLOTS,
-    courses: [
-      { id: '1', name: '鱼类学', teacher: '', colorIndex: 0, sessions: [{ id: 's1', dayOfWeek: 1, startPeriod: 1, endPeriod: 2, location: '教学楼103', weeks: Array.from({length:16},(_,i)=>i+1) }] },
-      { id: '2', name: '体育（一）', teacher: '', colorIndex: 1, sessions: [{ id: 's2', dayOfWeek: 2, startPeriod: 1, endPeriod: 2, location: '海珠校区运动场3', weeks: Array.from({length:16},(_,i)=>i+1) }] },
-      { id: '3', name: '普通动物学', teacher: '', colorIndex: 2, sessions: [{ id: 's3', dayOfWeek: 2, startPeriod: 3, endPeriod: 4, location: '教学楼305', weeks: Array.from({length:16},(_,i)=>i+1) }, { id: 's3b', dayOfWeek: 5, startPeriod: 1, endPeriod: 2, location: '教学楼303', weeks: Array.from({length:16},(_,i)=>i+1) }] },
-      { id: '4', name: '美育教育', teacher: '', colorIndex: 4, sessions: [{ id: 's4', dayOfWeek: 3, startPeriod: 3, endPeriod: 4, location: '教学楼603', weeks: Array.from({length:16},(_,i)=>i+1) }] },
-      { id: '5', name: '渔业导论', teacher: '', colorIndex: 5, sessions: [{ id: 's5', dayOfWeek: 3, startPeriod: 5, endPeriod: 6, location: '教学楼305', weeks: Array.from({length:16},(_,i)=>i+1) }] },
-      { id: '6', name: '思想道德与法治', teacher: '', colorIndex: 3, sessions: [{ id: 's6', dayOfWeek: 4, startPeriod: 1, endPeriod: 2, location: '综合楼101', weeks: Array.from({length:16},(_,i)=>i+1) }] },
-      { id: '7', name: '职业英语（一）', teacher: '', colorIndex: 0, sessions: [{ id: 's7', dayOfWeek: 5, startPeriod: 3, endPeriod: 4, location: '教学楼406', weeks: Array.from({length:16},(_,i)=>i+1) }] }
-    ]
+    timetable: {
+      id: 'web-main',
+      name: '我的大学课表',
+      termStartDateIso: getMondayIso(),
+      totalWeeks: 20,
+      showWeekends: true,
+      periodSlots: JSON.parse(JSON.stringify(GDSTY_SLOTS)),
+      courses: []
+    },
+    exams: [],
+    todos: [],
+    changes: [],
+    notes: {},
+    pet: {
+      name: '璃小猫',
+      accessories: [],
+      hydrationMl: 0,
+      hydrationDate: localIso(new Date()),
+      interactCount: 0
+    },
+    wallpaper: {
+      sourceType: 'none', // 'none' | 'asset' | 'custom'
+      assetName: 'wall_ice_mist.jpg',
+      customDataUrl: '',
+      scale: 1.0,
+      offsetX: 0,
+      offsetY: 0,
+      maskAlpha: 0.16
+    },
+    weather: {
+      cityName: '广州',
+      lat: 23.1291,
+      lon: 113.2644,
+      tempC: null,
+      emoji: '☁️'
+    },
+    aiConfig: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', apiKey: '' },
+    mealOptions: ['黄焖鸡米饭', '滑蛋牛肉饭', '番茄肥牛米线', '轻食鸡胸沙拉', '广式烧腊双拼', '麻辣香锅', '隆江猪脚饭'],
+    theme: 'auto',
+    pomodoroDone: 0
   };
 }
 
 let state = loadState();
-let currentWeek = calcCurrentWeek(state);
+let currentWeek = calcCurrentWeek(state.timetable);
+let activeImportDrafts = [];
+let activeDetailKey = null;
+let activeToolId = null;
+let pomoTimer = null;
+let pomoSeconds = 25 * 60;
+let pomoRunning = false;
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const fresh = createFreshState();
+      return Object.assign(fresh, parsed, {
+        timetable: Object.assign(fresh.timetable, parsed.timetable || {}),
+        pet: Object.assign(fresh.pet, parsed.pet || {}),
+        wallpaper: Object.assign(fresh.wallpaper, parsed.wallpaper || {}),
+        weather: Object.assign(fresh.weather, parsed.weather || {}),
+        aiConfig: Object.assign(fresh.aiConfig, parsed.aiConfig || {})
+      });
+    }
   } catch (e) {}
-  const init = defaultTimetable();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+  const init = createFreshState();
+  saveState(init);
   return init;
 }
 
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+function saveState(obj) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(obj || state));
+  } catch (e) {
+    showToast('本地存储空间不足（可缩小自定义壁纸尺寸）');
+  }
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._tid);
+  el._tid = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
 function calcCurrentWeek(t) {
-  const start = new Date(t.termStartDateIso);
+  const start = parseLocalDate(t.termStartDateIso);
   const now = new Date();
-  const days = Math.floor((now - start) / 86400000);
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.floor((todayMidnight - start) / 86400000);
   if (isNaN(days) || days < 0) return 1;
   return Math.min(Math.max(Math.floor(days / 7) + 1, 1), t.totalWeeks || 20);
 }
 
 function shiftWeek(delta) {
-  currentWeek = Math.min(Math.max(currentWeek + delta, 1), state.totalWeeks || 20);
+  currentWeek = Math.min(Math.max(currentWeek + delta, 1), state.timetable.totalWeeks || 20);
   renderWeek();
 }
 
-function loadGdstyDemo() {
-  state = defaultTimetable();
+function jumpCurrentWeek() {
+  currentWeek = calcCurrentWeek(state.timetable);
+  renderWeek();
+  showToast(`已定位到第 ${currentWeek} 周`);
+}
+
+function loadOptionalDemo() {
+  if (state.timetable.courses.length && !confirm('载入广生态示例将替换当前课程，确定吗？')) return;
+  const all16 = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+  state.timetable.name = '广东生态工程职业学院（示例）';
+  state.timetable.courses = [
+    { id: 'd1', name: '鱼类学', teacher: '林老师', colorIndex: 0, sessions: [{ id: 's1', dayOfWeek: 1, startPeriod: 1, endPeriod: 2, location: '教学楼103', weeks: all16 }, { id: 's1b', dayOfWeek: 2, startPeriod: 7, endPeriod: 8, location: '教学楼302', weeks: all16 }] },
+    { id: 'd2', name: '体育（一）', teacher: '陈教练', colorIndex: 1, sessions: [{ id: 's2', dayOfWeek: 2, startPeriod: 1, endPeriod: 2, location: '海珠校区运动场3', weeks: all16 }] },
+    { id: 'd3', name: '普通动物学', teacher: '张老师', colorIndex: 2, sessions: [{ id: 's3', dayOfWeek: 2, startPeriod: 3, endPeriod: 4, location: '教学楼305', weeks: all16 }, { id: 's3b', dayOfWeek: 5, startPeriod: 1, endPeriod: 2, location: '教学楼303', weeks: all16 }] },
+    { id: 'd4', name: '美育教育', teacher: '王老师', colorIndex: 4, sessions: [{ id: 's4', dayOfWeek: 3, startPeriod: 3, endPeriod: 4, location: '教学楼603', weeks: all16 }] },
+    { id: 'd5', name: '渔业导论', teacher: '李老师', colorIndex: 5, sessions: [{ id: 's5', dayOfWeek: 3, startPeriod: 5, endPeriod: 6, location: '教学楼305', weeks: all16 }] },
+    { id: 'd6', name: '思想道德与法治', teacher: '周老师', colorIndex: 3, sessions: [{ id: 's6', dayOfWeek: 4, startPeriod: 1, endPeriod: 2, location: '综合楼101', weeks: all16 }] },
+    { id: 'd7', name: '职业英语（一）', teacher: '刘老师', colorIndex: 0, sessions: [{ id: 's7', dayOfWeek: 5, startPeriod: 3, endPeriod: 4, location: '教学楼406', weeks: all16 }] }
+  ];
   saveState();
-  currentWeek = 1;
   renderAll();
-  alert('已载入广东生态工程职业学院示例课表');
+  showToast('已载入广生态示例课表');
 }
 
+// ---------------- Theme ----------------
+function applyTheme() {
+  const mode = state.theme || 'auto';
+  if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', mode);
+  const lbl = document.getElementById('theme-label');
+  if (lbl) lbl.textContent = mode === 'auto' ? '跟随系统' : (mode === 'dark' ? '深海琉璃暗色' : '冰川透亮浅色');
+}
+
+function cycleThemeMode() {
+  const order = ['auto', 'light', 'dark'];
+  state.theme = order[(order.indexOf(state.theme) + 1) % order.length];
+  saveState();
+  applyTheme();
+}
+
+// ---------------- Wallpaper Frame ----------------
+function applyWallpaperToFrame() {
+  const layer = document.getElementById('wallpaper-layer');
+  const mask = document.getElementById('wallpaper-mask');
+  if (!layer || !mask) return;
+  const wp = state.wallpaper;
+  if (wp.sourceType === 'none') {
+    layer.style.backgroundImage = 'none';
+    mask.style.background = 'transparent';
+    return;
+  }
+  const url = wp.sourceType === 'custom' && wp.customDataUrl
+    ? wp.customDataUrl
+    : `./assets/wallpapers/${wp.assetName || 'wall_ice_mist.jpg'}`;
+  layer.style.backgroundImage = `url("${url}")`;
+  layer.style.transform = `translate(${wp.offsetX || 0}px, ${wp.offsetY || 0}px) scale(${wp.scale || 1})`;
+  mask.style.background = `rgba(255, 255, 255, ${wp.maskAlpha != null ? wp.maskAlpha : 0.16})`;
+}
+
+function setWallpaperPreset(name) {
+  if (name === 'none') {
+    state.wallpaper.sourceType = 'none';
+  } else {
+    state.wallpaper.sourceType = 'asset';
+    state.wallpaper.assetName = name;
+  }
+  saveState();
+  applyWallpaperToFrame();
+  showToast(name === 'none' ? '已关闭课表画框壁纸' : '已切换课表壁纸');
+}
+
+function handleCustomWallpaper(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      // Compress reasonably for localStorage (~1080px max edge)
+      const scale = Math.min(1, 1080 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      state.wallpaper.sourceType = 'custom';
+      state.wallpaper.customDataUrl = c.toDataURL('image/jpeg', 0.82);
+      saveState();
+      applyWallpaperToFrame();
+      showToast('已应用相册原图到课表画框');
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function syncWallpaperSliders() {
+  const wp = state.wallpaper;
+  document.getElementById('wp-scale').value = wp.scale;
+  document.getElementById('wp-mask').value = wp.maskAlpha;
+  document.getElementById('wp-ox').value = wp.offsetX;
+  document.getElementById('wp-oy').value = wp.offsetY;
+  document.getElementById('wp-scale-val').textContent = Number(wp.scale).toFixed(2);
+  document.getElementById('wp-mask-val').textContent = Math.round(wp.maskAlpha * 100);
+  document.getElementById('wp-ox-val').textContent = wp.offsetX;
+  document.getElementById('wp-oy-val').textContent = wp.offsetY;
+}
+
+function updateWallpaperSlider() {
+  state.wallpaper.scale = parseFloat(document.getElementById('wp-scale').value) || 1;
+  state.wallpaper.maskAlpha = parseFloat(document.getElementById('wp-mask').value) || 0;
+  state.wallpaper.offsetX = parseInt(document.getElementById('wp-ox').value, 10) || 0;
+  state.wallpaper.offsetY = parseInt(document.getElementById('wp-oy').value, 10) || 0;
+  saveState();
+  syncWallpaperSliders();
+  applyWallpaperToFrame();
+}
+
+function resetWallpaperTransform() {
+  state.wallpaper.scale = 1.0;
+  state.wallpaper.offsetX = 0;
+  state.wallpaper.offsetY = 0;
+  state.wallpaper.maskAlpha = 0.16;
+  saveState();
+  syncWallpaperSliders();
+  applyWallpaperToFrame();
+}
+
+// ---------------- Week Timetable Grid ----------------
 function renderWeek() {
+  const t = state.timetable;
   document.getElementById('week-label').textContent = `第 ${currentWeek} 周`;
-  document.getElementById('header-sub').textContent = `第 ${currentWeek} 周 · ${state.name}`;
-  const table = document.getElementById('week-grid');
+  document.getElementById('header-sub').textContent = `第 ${currentWeek} 周 · ${t.name}`;
+  document.getElementById('empty-week-banner').style.display = t.courses.length === 0 ? 'block' : 'none';
+  applyWallpaperToFrame();
+
+  const cols = t.showWeekends ? 7 : 5;
   const maxPeriod = 12;
+  const colTemplate = `36px repeat(${cols}, minmax(0, 1fr))`;
 
-  let html = '<thead><tr><th style="width:40px;">节次</th>';
-  for (let d = 1; d <= 7; d++) {
-    html += `<th>周${DAYS[d - 1]}</th>`;
+  // Header dates
+  const termStart = parseLocalDate(t.termStartDateIso);
+  const weekMon = new Date(termStart.getFullYear(), termStart.getMonth(), termStart.getDate() + (currentWeek - 1) * 7);
+  const todayIso = localIso(new Date());
+
+  const headEl = document.getElementById('week-grid-head');
+  headEl.style.gridTemplateColumns = colTemplate;
+  let headHtml = `<div class="day-head-cell muted">${weekMon.getMonth() + 1}月</div>`;
+  const weekDates = [];
+  for (let d = 1; d <= cols; d++) {
+    const dt = new Date(weekMon.getFullYear(), weekMon.getMonth(), weekMon.getDate() + (d - 1));
+    const iso = localIso(dt);
+    weekDates.push(iso);
+    const isToday = iso === todayIso;
+    headHtml += `<div class="day-head-cell ${isToday ? 'today' : ''}"><div>周${DAYS[d - 1]}</div><div style="font-size:10px;opacity:.75;">${dt.getMonth() + 1}/${dt.getDate()}</div></div>`;
   }
-  html += '</tr></thead><tbody>';
+  headEl.innerHTML = headHtml;
 
-  for (let p = 1; p <= maxPeriod; p += 2) {
-    const slot = state.periodSlots.find((s) => s.period === p) || { startTime: '' };
-    html += `<tr><td style="text-align:center;color:var(--muted);"><b>${p}-${p + 1}</b><br><span style="font-size:9px;">${slot.startTime}</span></td>`;
-    for (let d = 1; d <= 7; d++) {
-      html += '<td>';
-      state.courses.forEach((c) => {
-        (c.sessions || []).forEach((s) => {
-          const active = !s.weeks || s.weeks.includes(currentWeek);
-          if (active && s.dayOfWeek === d && s.startPeriod >= p && s.startPeriod <= p + 1) {
-            const [bg, fg] = PALETTE[(c.colorIndex || 0) % PALETTE.length];
-            html += `<div class="course-chip" style="background:${bg};color:${fg};" onclick="deleteCoursePrompt('${c.id}')">${c.name}<br><span style="font-size:10px;opacity:.85;">@${s.location || '待定'}</span></div>`;
-          }
-        });
-      });
-      html += '</td>';
+  // Body grid
+  const bodyEl = document.getElementById('week-grid-body');
+  bodyEl.style.gridTemplateColumns = colTemplate;
+  bodyEl.style.gridTemplateRows = `repeat(${maxPeriod}, 38px)`;
+
+  let bodyHtml = '';
+  for (let p = 1; p <= maxPeriod; p++) {
+    const slot = (t.periodSlots || []).find((x) => x.period === p) || { startTime: '' };
+    bodyHtml += `<div class="period-cell" style="grid-column:1;grid-row:${p};"><b>${p}</b><span style="font-size:8.5px;">${slot.startTime}</span></div>`;
+    for (let d = 1; d <= cols; d++) {
+      bodyHtml += `<div class="grid-slot-bg" style="grid-column:${d + 1};grid-row:${p};"></div>`;
     }
-    html += '</tr>';
   }
-  html += '</tbody>';
-  table.innerHTML = html;
+
+  // Course blocks
+  t.courses.forEach((c) => {
+    (c.sessions || []).forEach((s) => {
+      if (s.dayOfWeek > cols) return;
+      if (s.weeks && !s.weeks.includes(currentWeek)) return;
+      const [bg, fg] = PALETTE[(c.colorIndex || 0) % PALETTE.length];
+      const sp = Math.min(maxPeriod, Math.max(1, s.startPeriod));
+      const ep = Math.min(maxPeriod, Math.max(sp, s.endPeriod));
+      const changeKey = `${currentWeek}_${c.id}_${s.id}`;
+      const cancelled = state.changes.includes(changeKey);
+      const hasNote = Boolean(state.notes[c.id]);
+
+      bodyHtml += `<div class="course-block ${cancelled ? 'cancelled' : ''}"
+        style="grid-column:${s.dayOfWeek + 1};grid-row:${sp} / ${ep + 1};background:${bg};color:${fg};z-index:3;"
+        onclick="openCourseDetail('${c.id}','${s.id}')">
+        <div class="course-title">${escapeHtml(c.name)}${hasNote ? ' 📝' : ''}</div>
+        ${s.location ? `<div class="course-loc-pill">@${escapeHtml(s.location)}</div>` : ''}
+      </div>`;
+    });
+  });
+  bodyEl.innerHTML = bodyHtml;
+
+  // Map matching-week exams onto grid bottom strip
+  const weekExams = (state.exams || []).filter((e) => weekDates.includes(e.dateIso));
+  const examStrip = document.getElementById('week-exam-strip');
+  examStrip.innerHTML = weekExams.map((e) =>
+    `<div class="exam-badge-row">🎓 本周备考：${escapeHtml(e.courseName)} · ${e.dateIso} ${e.startTime || ''} ${e.location ? '@' + escapeHtml(e.location) : ''}</div>`
+  ).join('');
 }
 
-function deleteCoursePrompt(id) {
-  const c = state.courses.find((x) => x.id === id);
-  if (!c) return;
-  if (confirm(`是否删除课程「${c.name}」？`)) {
-    state.courses = state.courses.filter((x) => x.id !== id);
-    saveState();
-    renderAll();
+// ---------------- Course CRUD + Detail ----------------
+function openCourseModal(editCourse) {
+  document.getElementById('modal-course-title').textContent = editCourse ? '编辑课程' : '添加课程';
+  document.getElementById('c-edit-id').value = editCourse ? editCourse.id : '';
+  document.getElementById('c-name').value = editCourse ? editCourse.name : '';
+  document.getElementById('c-teacher').value = editCourse ? (editCourse.teacher || '') : '';
+  const s = editCourse && editCourse.sessions && editCourse.sessions[0];
+  document.getElementById('c-loc').value = s ? (s.location || '') : '';
+  document.getElementById('c-day').value = s ? String(s.dayOfWeek) : '1';
+  document.getElementById('c-start').value = s ? String(s.startPeriod) : '1';
+  document.getElementById('c-end').value = s ? String(s.endPeriod) : '2';
+  document.getElementById('c-weeks').value = s && s.weeks ? `${s.weeks[0]}-${s.weeks[s.weeks.length - 1]}` : '1-16';
+  openModal('modal-course');
+}
+
+function parseWeeksInput(raw) {
+  const clean = (raw || '1-16').replace(/\s+/g, '');
+  const odd = clean.includes('单');
+  const even = clean.includes('双');
+  const out = [];
+  const re = /(\d+)(?:-(\d+))?/g;
+  let m;
+  while ((m = re.exec(clean)) !== null) {
+    const a = parseInt(m[1], 10), b = m[2] ? parseInt(m[2], 10) : a;
+    for (let w = a; w <= Math.min(30, b); w++) {
+      if (odd && w % 2 === 0) continue;
+      if (even && w % 2 === 1) continue;
+      if (!out.includes(w)) out.push(w);
+    }
   }
+  return out.length ? out : [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+}
+
+function saveCourseForm() {
+  const id = document.getElementById('c-edit-id').value;
+  const name = document.getElementById('c-name').value.trim();
+  if (!name) return showToast('请填写课程名称');
+  const teacher = document.getElementById('c-teacher').value.trim();
+  const loc = document.getElementById('c-loc').value.trim();
+  const day = parseInt(document.getElementById('c-day').value, 10) || 1;
+  const start = Math.min(14, Math.max(1, parseInt(document.getElementById('c-start').value, 10) || 1));
+  const end = Math.min(14, Math.max(start, parseInt(document.getElementById('c-end').value, 10) || start));
+  const weeks = parseWeeksInput(document.getElementById('c-weeks').value);
+
+  if (id) {
+    const existing = state.timetable.courses.find((c) => c.id === id);
+    if (existing) {
+      existing.name = name;
+      existing.teacher = teacher;
+      existing.sessions = [{ id: (existing.sessions[0] && existing.sessions[0].id) || ('s' + Date.now()), dayOfWeek: day, startPeriod: start, endPeriod: end, location: loc, weeks }];
+    }
+  } else {
+    state.timetable.courses.push({
+      id: 'c' + Date.now(),
+      name,
+      teacher,
+      colorIndex: state.timetable.courses.length % PALETTE.length,
+      sessions: [{ id: 's' + Date.now(), dayOfWeek: day, startPeriod: start, endPeriod: end, location: loc, weeks }]
+    });
+  }
+  saveState();
+  closeModal('modal-course');
+  renderAll();
+  showToast('已保存课程');
+}
+
+function openCourseDetail(courseId, sessionId) {
+  const c = state.timetable.courses.find((x) => x.id === courseId);
+  if (!c) return;
+  const s = (c.sessions || []).find((x) => x.id === sessionId) || c.sessions[0];
+  activeDetailKey = { courseId, sessionId };
+  document.getElementById('cd-title').textContent = c.name;
+  document.getElementById('cd-meta').textContent = `周${DAYS[(s.dayOfWeek || 1) - 1]} · 第${s.startPeriod}-${s.endPeriod}节 · @${s.location || '未写教室'}${c.teacher ? ' · ' + c.teacher : ''}`;
+  document.getElementById('cd-note').value = state.notes[courseId] || '';
+  const cKey = `${currentWeek}_${courseId}_${sessionId}`;
+  document.getElementById('cd-cancel-btn').textContent = state.changes.includes(cKey) ? '恢复本周上课' : '本周停课';
+  openModal('modal-course-detail');
+}
+
+function saveCourseNote() {
+  if (!activeDetailKey) return;
+  const val = document.getElementById('cd-note').value.trim();
+  if (val) state.notes[activeDetailKey.courseId] = val;
+  else delete state.notes[activeDetailKey.courseId];
+  saveState();
+  renderAll();
+  showToast('已保存随堂笔记');
+}
+
+function toggleCancelCurrentWeek() {
+  if (!activeDetailKey) return;
+  const key = `${currentWeek}_${activeDetailKey.courseId}_${activeDetailKey.sessionId}`;
+  if (state.changes.includes(key)) state.changes = state.changes.filter((k) => k !== key);
+  else state.changes.push(key);
+  saveState();
+  closeModal('modal-course-detail');
+  renderAll();
+}
+
+function editCurrentCourse() {
+  if (!activeDetailKey) return;
+  const c = state.timetable.courses.find((x) => x.id === activeDetailKey.courseId);
+  closeModal('modal-course-detail');
+  if (c) openCourseModal(c);
+}
+
+function deleteCurrentCourse() {
+  if (!activeDetailKey) return;
+  state.timetable.courses = state.timetable.courses.filter((x) => x.id !== activeDetailKey.courseId);
+  saveState();
+  closeModal('modal-course-detail');
+  renderAll();
+  showToast('已删除课程');
+}
+
+// ---------------- Today, Kawaii Cat & Weather ----------------
+function evaluatePetMood() {
+  const hr = new Date().getHours();
+  if (hr >= 23 || hr < 6) return { img: './assets/pet/cat_sleep.png', label: '深夜安睡', tip: '夜深了，早点休息明天精力充沛~' };
+  const soonExam = (state.exams || []).some((e) => {
+    const diff = (parseLocalDate(e.dateIso) - new Date()) / 86400000;
+    return diff >= -1 && diff <= 7;
+  });
+  if (soonExam) return { img: './assets/pet/cat_study.png', label: '陪你冲刺备考', tip: '考试倒计时中，璃小猫和你一起复习加油！' };
+  if ((state.pet.hydrationMl || 0) >= 1000 || (state.pet.interactCount || 0) >= 3) {
+    return { img: './assets/pet/cat_happy.png', label: '元气满满', tip: '今天喝水很棒，继续保持好状态 ✨' };
+  }
+  return { img: './assets/pet/cat_relax.png', label: '惬意陪学', tip: '轻触璃小猫互动打气，去「我的」可以换装哦~' };
+}
+
+function renderPet() {
+  const todayStr = localIso(new Date());
+  if (state.pet.hydrationDate !== todayStr) {
+    state.pet.hydrationDate = todayStr;
+    state.pet.hydrationMl = 0;
+    saveState();
+  }
+  const mood = evaluatePetMood();
+  ['pet-sprite', 'wardrobe-sprite', 'me-pet-thumb'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.src = mood.img;
+  });
+  document.getElementById('pet-mood-title').textContent = `${state.pet.name} · ${mood.label}`;
+  document.getElementById('pet-water-badge').textContent = `💧 ${state.pet.hydrationMl}ml`;
+  document.getElementById('pet-msg').textContent = mood.tip;
+  document.getElementById('me-pet-meta').textContent = `已佩戴 ${state.pet.accessories.length} 件配饰 · 今日饮水 ${state.pet.hydrationMl}ml`;
+
+  const accHtml = state.pet.accessories.map((aid) => {
+    const item = PET_ACCESSORIES.find((x) => x.id === aid);
+    return item ? `<span class="pet-acc" style="${item.pos}">${item.icon}</span>` : '';
+  }).join('');
+  document.getElementById('pet-acc-layer').innerHTML = accHtml;
+  document.getElementById('wardrobe-acc-layer').innerHTML = accHtml;
+}
+
+function interactPet() {
+  state.pet.interactCount = (state.pet.interactCount || 0) + 1;
+  saveState();
+  renderPet();
+  showToast('璃小猫蹭了蹭你：今天也要顺利呀~ 🐾');
+}
+
+function openPetWardrobe() {
+  const box = document.getElementById('pet-acc-buttons');
+  box.innerHTML = PET_ACCESSORIES.map((a) => {
+    const on = state.pet.accessories.includes(a.id);
+    return `<button class="btn btn-sm ${on ? 'btn-primary' : 'btn-outline'}" onclick="togglePetAccessory('${a.id}')">${a.icon} ${a.label}</button>`;
+  }).join('');
+  renderPet();
+  openModal('modal-pet');
+}
+
+function togglePetAccessory(id) {
+  if (state.pet.accessories.includes(id)) state.pet.accessories = state.pet.accessories.filter((x) => x !== id);
+  else state.pet.accessories.push(id);
+  saveState();
+  openPetWardrobe();
 }
 
 function renderToday() {
   const now = new Date();
   const dow = now.getDay() || 7;
-  document.getElementById('today-title').textContent = `${now.getMonth() + 1}月${now.getDate()}日 周${DAYS[dow - 1]} · 第 ${currentWeek} 周`;
+  document.getElementById('today-title').textContent = `${now.getMonth() + 1}月${now.getDate()}日 星期${DAYS[dow - 1]}`;
+  document.getElementById('today-sub').textContent = `第 ${currentWeek} 周 · ${state.timetable.name}`;
 
-  const listEl = document.getElementById('today-list');
-  const todayItems = [];
-  state.courses.forEach((c) => {
+  const w = state.weather;
+  document.getElementById('weather-pill').textContent = w.tempC !== null
+    ? `${w.emoji || '☁️'} ${w.cityName} ${w.tempC}°C`
+    : `☁️ ${w.cityName} (点击刷新)`;
+
+  renderPet();
+
+  const items = [];
+  state.timetable.courses.forEach((c) => {
     (c.sessions || []).forEach((s) => {
       if (s.dayOfWeek === dow && (!s.weeks || s.weeks.includes(currentWeek))) {
-        todayItems.push({ course: c, session: s });
+        items.push({ course: c, session: s });
       }
     });
   });
-  todayItems.sort((a, b) => a.session.startPeriod - b.session.startPeriod);
+  items.sort((a, b) => a.session.startPeriod - b.session.startPeriod);
 
-  if (!todayItems.length) {
-    listEl.innerHTML = '<div class="glass card">今天没有排课，好好休息或去自习吧 ☕</div>';
-    return;
-  }
-
-  listEl.innerHTML = todayItems.map(({ course, session }) => {
-    const st = (state.periodSlots.find((x) => x.period === session.startPeriod) || {}).startTime || '08:30';
-    const et = (state.periodSlots.find((x) => x.period === session.endPeriod) || {}).endTime || '09:50';
-    return `<div class="glass card" style="padding:14px;display:flex;justify-content:space-between;align-items:center;">
-      <div><strong>${course.name}</strong><div class="muted" style="font-size:12px;">第${session.startPeriod}-${session.endPeriod}节 (${st}-${et}) · ${session.location || '未写教室'}</div></div>
+  const courseBox = document.getElementById('today-courses');
+  courseBox.innerHTML = items.length ? items.map(({ course, session }) => {
+    const st = ((state.timetable.periodSlots || []).find((x) => x.period === session.startPeriod) || {}).startTime || '08:30';
+    const et = ((state.timetable.periodSlots || []).find((x) => x.period === session.endPeriod) || {}).endTime || '09:50';
+    return `<div class="glass card" style="padding:13px;display:flex;justify-content:space-between;align-items:center;" onclick="openCourseDetail('${course.id}','${session.id}')">
+      <div><strong>${escapeHtml(course.name)}</strong><div class="muted" style="font-size:12px;">第${session.startPeriod}-${session.endPeriod}节 (${st}-${et}) · ${escapeHtml(session.location || '未写教室')}</div></div>
       <span class="badge">${st}</span>
     </div>`;
-  }).join('');
+  }).join('') : '<div class="glass card muted" style="font-size:13px;">今日没有排课，点击下方可安排待办或打开番茄钟自习 ☕</div>';
+
+  // Exams
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const exBox = document.getElementById('today-exams');
+  exBox.innerHTML = (state.exams || []).length ? state.exams.map((ex) => {
+    const diff = Math.round((parseLocalDate(ex.dateIso) - todayMidnight) / 86400000);
+    const badge = diff >= 0 ? `还剩 ${diff} 天` : '已结束';
+    return `<div class="glass card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;">
+      <div><strong>${escapeHtml(ex.courseName)}</strong><div class="muted" style="font-size:12px;">${ex.dateIso} ${ex.startTime || ''} · ${escapeHtml(ex.location || '未写考场')}</div></div>
+      <div style="display:flex;align-items:center;gap:6px;"><span class="badge" style="color:var(--danger);background:rgba(225,29,72,0.12);">${badge}</span><button class="btn btn-outline btn-sm" onclick="removeExam('${ex.id}')">删</button></div>
+    </div>`;
+  }).join('') : '<div class="glass card muted" style="font-size:13px;">暂无备考日程，点上方「记考试」或用「群消息提炼」快速导入</div>';
+
+  // Todos
+  const tdBox = document.getElementById('today-todos');
+  tdBox.innerHTML = (state.todos || []).length ? state.todos.map((td) =>
+    `<div class="glass card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;">
+        <input type="checkbox" ${td.completed ? 'checked' : ''} style="width:auto;" onchange="toggleTodo('${td.id}')" />
+        <span style="${td.completed ? 'text-decoration:line-through;opacity:.55;' : ''}"><strong>${escapeHtml(td.title)}</strong> <span class="muted" style="font-size:11px;">${td.dueDateIso || ''}</span></span>
+      </label>
+      <button class="btn btn-outline btn-sm" onclick="removeTodo('${td.id}')">删</button>
+    </div>`
+  ).join('') : '<div class="glass card muted" style="font-size:13px;">暂无待办事项</div>';
 }
 
-async function syncIpWeather() {
-  const el = document.getElementById('today-weather');
+function wmoToEmoji(code) {
+  if (code === 0) return '☀️';
+  if (code <= 3) return '⛅';
+  if (code <= 48) return '🌫️';
+  if (code <= 67 || (code >= 80 && code <= 82)) return '🌧️';
+  if (code >= 95) return '⛈️';
+  return '☁️';
+}
+
+async function fetchWeatherCoords(lat, lon, cityName) {
+  const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`).then((r) => r.json());
+  state.weather = {
+    cityName,
+    lat,
+    lon,
+    tempC: Math.round(res.current.temperature_2m),
+    emoji: wmoToEmoji(res.current.weather_code)
+  };
+  saveState();
+  renderToday();
+}
+
+async function syncIpWeather(showFeedback) {
   try {
-    const ipRes = await fetch('https://ipwho.is/?lang=zh-CN').then((r) => r.json());
-    const lat = ipRes.latitude || 23.1291;
-    const lon = ipRes.longitude || 113.2644;
-    const city = ipRes.city || '广州';
-    const w = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m`).then((r) => r.json());
-    const temp = Math.round(w.current.temperature_2m);
-    el.textContent = `当前城市：${city} · 实时气温 ${temp}°C`;
+    let lat, lon, city;
+    try {
+      const ipRes = await fetch('https://ipwho.is/?lang=zh-CN').then((r) => r.json());
+      if (ipRes && ipRes.success !== false && ipRes.latitude) {
+        lat = ipRes.latitude; lon = ipRes.longitude; city = ipRes.city || ipRes.region;
+      }
+    } catch (e) {}
+    if (!lat) {
+      const geoRes = await fetch('https://get.geojs.io/v1/ip/geo.json').then((r) => r.json());
+      lat = parseFloat(geoRes.latitude); lon = parseFloat(geoRes.longitude); city = geoRes.city || geoRes.region;
+    }
+    if (lat && lon) {
+      await fetchWeatherCoords(lat, lon, city || '当前城市');
+      if (showFeedback) { closeModal('modal-weather'); showToast(`已同步所在城市：${state.weather.cityName} ${state.weather.tempC}°C`); }
+      return;
+    }
+  } catch (e) {}
+  // Fallback to saved coords
+  try {
+    await fetchWeatherCoords(state.weather.lat || 23.1291, state.weather.lon || 113.2644, state.weather.cityName || '广州');
+  } catch (e) {}
+}
+
+async function searchWeatherCity() {
+  const q = document.getElementById('city-search-input').value.trim();
+  if (!q) return;
+  const box = document.getElementById('city-candidates');
+  box.innerHTML = '<div class="muted" style="font-size:12px;">搜索中...</div>';
+  try {
+    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=zh&format=json`).then((r) => r.json());
+    const list = res.results || [];
+    box.innerHTML = list.length ? list.map((c) =>
+      `<button class="btn btn-outline btn-sm" style="justify-content:flex-start;" onclick="selectWeatherCity(${c.latitude},${c.longitude},'${escapeHtml(c.name)}')">${escapeHtml(c.name)} · ${escapeHtml(c.admin1 || c.country || '')}</button>`
+    ).join('') : '<div class="muted" style="font-size:12px;">未找到匹配城市</div>';
   } catch (e) {
-    el.textContent = '免定位天气：广州（点击右侧刷新）';
+    box.innerHTML = '<div class="muted" style="font-size:12px;">搜索失败，请检查网络</div>';
   }
 }
 
-function saveNewCourse() {
-  const name = document.getElementById('c-name').value.trim();
-  if (!name) return alert('请填写课程名称');
-  const loc = document.getElementById('c-loc').value.trim();
-  const day = parseInt(document.getElementById('c-day').value, 10);
-  const start = parseInt(document.getElementById('c-start').value, 10) || 1;
-  const end = Math.max(start, parseInt(document.getElementById('c-end').value, 10) || start);
-  state.courses.push({
-    id: String(Date.now()),
-    name,
-    teacher: '',
-    colorIndex: state.courses.length % PALETTE.length,
-    sessions: [{ id: 's' + Date.now(), dayOfWeek: day, startPeriod: start, endPeriod: end, location: loc, weeks: Array.from({length:16},(_,i)=>i+1) }]
+async function selectWeatherCity(lat, lon, name) {
+  await fetchWeatherCoords(lat, lon, name);
+  closeModal('modal-weather');
+  showToast(`已切换城市为：${name}`);
+}
+
+// ---------------- Notices, Exams, Todos ----------------
+let currentNoticeDrafts = [];
+function runNoticeExtract() {
+  const raw = document.getElementById('notice-input').value;
+  currentNoticeDrafts = QingliImporters.extractGroupNotices(raw);
+  const box = document.getElementById('notice-results');
+  if (!currentNoticeDrafts.length) {
+    box.innerHTML = '<div class="muted" style="font-size:12px;">未识别到包含时间或任务关键词的事项</div>';
+    return;
+  }
+  box.innerHTML = currentNoticeDrafts.map((d, i) =>
+    `<div class="glass card" style="padding:10px;display:grid;gap:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="badge">${d.isExam ? '🎓 考试' : '📌 待办'}</span>
+        <span class="muted" style="font-size:12px;">${d.dateIso} ${d.timeText || ''}</span>
+      </div>
+      <strong>${escapeHtml(d.title)}</strong>
+      <div class="muted" style="font-size:12px;">地点：${escapeHtml(d.location || '待定')}</div>
+      <button class="btn btn-primary btn-sm" onclick="acceptNoticeDraft(${i})">加入${d.isExam ? '备考' : '待办'}</button>
+    </div>`
+  ).join('');
+}
+
+function acceptNoticeDraft(idx) {
+  const d = currentNoticeDrafts[idx];
+  if (!d) return;
+  if (d.isExam) {
+    state.exams.push({ id: 'ex' + Date.now(), courseName: d.title, dateIso: d.dateIso, startTime: d.timeText, endTime: d.endTimeText, location: d.location });
+  } else {
+    state.todos.push({ id: 'td' + Date.now(), title: d.location ? `${d.title} (@${d.location})` : d.title, dueDateIso: d.dateIso, completed: false });
+  }
+  saveState();
+  renderAll();
+  showToast(`已添加到${d.isExam ? '备考倒计时' : '待办事项'}`);
+}
+
+function saveNewExam() {
+  const name = document.getElementById('ex-course').value.trim();
+  const dateIso = document.getElementById('ex-date').value || localIso(new Date());
+  if (!name) return showToast('请填写考试科目');
+  state.exams.push({
+    id: 'ex' + Date.now(),
+    courseName: name,
+    dateIso,
+    startTime: document.getElementById('ex-start').value,
+    endTime: document.getElementById('ex-end').value,
+    location: document.getElementById('ex-loc').value.trim()
   });
   saveState();
-  closeModal('modal-course');
+  closeModal('modal-exam');
   renderAll();
 }
 
-// QINGLI://v1/ GZIP + Base64URL codec (100% compatible with Android ScheduleShareCodec)
-async function importShareCode() {
-  const raw = document.getElementById('share-input').value.trim();
-  if (!raw.startsWith('QINGLI://v1/')) return alert('口令须以 QINGLI://v1/ 开头');
+function removeExam(id) { state.exams = state.exams.filter((x) => x.id !== id); saveState(); renderAll(); }
+function saveNewTodo() {
+  const title = document.getElementById('td-title').value.trim();
+  if (!title) return showToast('请填写待办内容');
+  state.todos.push({ id: 'td' + Date.now(), title, dueDateIso: document.getElementById('td-date').value, completed: false });
+  saveState();
+  closeModal('modal-todo');
+  renderAll();
+}
+function toggleTodo(id) {
+  const t = state.todos.find((x) => x.id === id);
+  if (t) t.completed = !t.completed;
+  saveState();
+  renderToday();
+}
+function removeTodo(id) { state.todos = state.todos.filter((x) => x.id !== id); saveState(); renderToday(); }
+
+// ---------------- Import Center (OCR + Vision AI + Edu Bookmarklet + HTML Paste) ----------------
+function openImportCenter(tab) {
+  switchImportTab(tab || 'ocr');
+  document.getElementById('ai-base').value = state.aiConfig.baseUrl || '';
+  document.getElementById('ai-model').value = state.aiConfig.model || '';
+  document.getElementById('ai-key').value = state.aiConfig.apiKey || '';
+  openModal('modal-import');
+}
+
+function switchImportTab(tab) {
+  ['ocr', 'edu'].forEach((t) => {
+    document.getElementById('imp-panel-' + t).style.display = t === tab ? 'block' : 'none';
+    document.getElementById('imp-tab-' + t).classList.toggle('active', t === tab);
+  });
+}
+
+function readSelectedOcrFile() {
+  return new Promise((res, rej) => {
+    const inp = document.getElementById('ocr-file-input');
+    const file = inp.files && inp.files[0];
+    if (!file) return rej(new Error('请先选择一张课表截图'));
+    const reader = new FileReader();
+    reader.onload = () => res(reader.result);
+    reader.onerror = rej;
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderImportDrafts(drafts, summaryText) {
+  activeImportDrafts = drafts || [];
+  const box = document.getElementById('import-draft-box');
+  const list = document.getElementById('import-draft-list');
+  if (!activeImportDrafts.length) {
+    box.style.display = 'none';
+    showToast('未识别到课程，请尝试教务系统导入或高清截图');
+    return;
+  }
+  box.style.display = 'block';
+  if (summaryText) document.getElementById('ocr-status').textContent = summaryText;
+  list.innerHTML = activeImportDrafts.map((d, idx) =>
+    `<div class="glass card" style="padding:10px;display:grid;gap:6px;">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="checkbox" ${d.selected !== false ? 'checked' : ''} style="width:auto;" onchange="activeImportDrafts[${idx}].selected=this.checked" />
+        <input value="${escapeHtml(d.name)}" onchange="activeImportDrafts[${idx}].name=this.value" style="padding:6px 8px;font-size:13px;" />
+      </div>
+      <div style="display:grid;grid-template-columns:1.3fr 0.7fr 0.7fr 0.7fr;gap:6px;">
+        <input value="${escapeHtml(d.location || '')}" placeholder="教室" onchange="activeImportDrafts[${idx}].location=this.value" style="padding:6px;font-size:12px;" />
+        <input type="number" min="1" max="7" value="${d.dayOfWeek}" onchange="activeImportDrafts[${idx}].dayOfWeek=+this.value" style="padding:6px;font-size:12px;" />
+        <input type="number" min="1" max="14" value="${d.startPeriod}" onchange="activeImportDrafts[${idx}].startPeriod=+this.value" style="padding:6px;font-size:12px;" />
+        <input type="number" min="1" max="14" value="${d.endPeriod}" onchange="activeImportDrafts[${idx}].endPeriod=+this.value" style="padding:6px;font-size:12px;" />
+      </div>
+    </div>`
+  ).join('');
+}
+
+async function startLocalOcr() {
   try {
-    const b64 = raw.replace('QINGLI://v1/', '').replace(/-/g, '+').replace(/_/g, '/');
-    const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-    const text = await new Response(stream).text();
-    const parsed = JSON.parse(text);
-    if (!parsed || !Array.isArray(parsed.courses)) throw new Error('格式无效');
-    state = parsed;
-    saveState();
-    currentWeek = calcCurrentWeek(state);
-    closeModal('modal-share');
-    renderAll();
-    alert(`已成功导入「${state.name}」，共 ${state.courses.length} 门课程！`);
+    const dataUrl = await readSelectedOcrFile();
+    const res = await QingliImporters.runLocalTesseractOcr(dataUrl, (msg) => {
+      document.getElementById('ocr-status').textContent = msg;
+    });
+    renderImportDrafts(res.drafts, res.summary);
   } catch (e) {
-    alert('口令解析失败：' + e.message);
+    document.getElementById('ocr-status').textContent = '识别出错：' + e.message;
   }
 }
 
-async function exportShareCode() {
+function saveAiConfig() {
+  state.aiConfig = {
+    baseUrl: document.getElementById('ai-base').value.trim(),
+    model: document.getElementById('ai-model').value.trim(),
+    apiKey: document.getElementById('ai-key').value.trim()
+  };
+  saveState();
+  showToast('已保存 Vision AI 配置');
+}
+
+async function startVisionAiOcr() {
   try {
-    const stream = new Blob([JSON.stringify(state)]).stream().pipeThrough(new CompressionStream('gzip'));
-    const buf = new Uint8Array(await new Response(stream).arrayBuffer());
-    let bin = '';
-    buf.forEach((b) => { bin += String.fromCharCode(b); });
-    const b64url = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    const code = 'QINGLI://v1/' + b64url;
+    saveAiConfig();
+    const dataUrl = await readSelectedOcrFile();
+    document.getElementById('ocr-status').textContent = '正在请求 Vision AI 大模型解析课表...';
+    const drafts = await QingliImporters.runVisionAiImport(dataUrl, state.aiConfig);
+    renderImportDrafts(drafts, `Vision AI 提取完成：共 ${drafts.length} 条课程`);
+  } catch (e) {
+    document.getElementById('ocr-status').textContent = 'Vision AI 出错：' + e.message;
+  }
+}
+
+async function copyBookmarklet() {
+  const code = QingliImporters.buildSafariBookmarklet(window.location.href);
+  try {
+    await navigator.clipboard.writeText(code);
+    alert('已复制 Safari 一键提取书签代码！\n\n使用方法（只需配一次）：\n1. 在 Safari 任意收藏一个书签 → 编辑它 → 将网址替换为刚才复制的脚本；\n2. 打开学校教务系统的「我的课表」页面；\n3. 点开书签即自动提取课程并跳回清璃网页版！');
+  } catch (e) {
+    prompt('请长按全选复制下方书签代码：', code);
+  }
+}
+
+function parsePastedEdu() {
+  const raw = document.getElementById('edu-paste-input').value;
+  const res = QingliImporters.parseEduHtmlOrText(raw);
+  renderImportDrafts(res.courses, res.system ? `${res.system} · 共识别 ${res.courses.length} 条` : '');
+}
+
+function commitImportDrafts() {
+  const picked = activeImportDrafts.filter((d) => d.selected !== false && d.name && d.name.trim());
+  if (!picked.length) return showToast('请至少勾选一条课程');
+  const overwrite = document.getElementById('import-overwrite').checked;
+  if (overwrite) state.timetable.courses = [];
+
+  const grouped = {};
+  picked.forEach((d) => {
+    const key = `${d.name.trim()}__${(d.teacher || '').trim()}`;
+    if (!grouped[key]) grouped[key] = { name: d.name.trim(), teacher: (d.teacher || '').trim(), sessions: [] };
+    grouped[key].sessions.push({
+      id: 's' + Math.random().toString(36).slice(2, 8),
+      dayOfWeek: Math.min(7, Math.max(1, parseInt(d.dayOfWeek, 10) || 1)),
+      startPeriod: Math.min(14, Math.max(1, parseInt(d.startPeriod, 10) || 1)),
+      endPeriod: Math.min(14, Math.max(1, parseInt(d.endPeriod, 10) || 2)),
+      location: (d.location || '').trim(),
+      weeks: Array.isArray(d.weeks) && d.weeks.length ? d.weeks : [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
+    });
+  });
+
+  Object.values(grouped).forEach((g) => {
+    state.timetable.courses.push({
+      id: 'c' + Math.random().toString(36).slice(2, 8),
+      name: g.name,
+      teacher: g.teacher,
+      colorIndex: state.timetable.courses.length % PALETTE.length,
+      sessions: g.sessions
+    });
+  });
+
+  saveState();
+  closeModal('modal-import');
+  renderAll();
+  showToast(`已成功导入 ${Object.keys(grouped).length} 门课程`);
+}
+
+// ---------------- Share Code & Hash Import ----------------
+async function handleImportShareCode() {
+  try {
+    const parsed = await QingliImporters.decodeShareCode(document.getElementById('share-input').value);
+    if (!parsed || !Array.isArray(parsed.courses)) throw new Error('课表数据无效');
+    state.timetable = Object.assign(createFreshState().timetable, parsed);
+    saveState();
+    currentWeek = calcCurrentWeek(state.timetable);
+    closeModal('modal-share');
+    renderAll();
+    showToast(`已同步「${state.timetable.name}」，共 ${state.timetable.courses.length} 门课`);
+  } catch (e) {
+    alert('导入失败：' + e.message);
+  }
+}
+
+async function handleExportShareCode() {
+  try {
+    const code = await QingliImporters.encodeShareCode(state.timetable);
     document.getElementById('share-input').value = code;
     await navigator.clipboard.writeText(code);
-    alert('已生成并复制 QINGLI:// 分享口令');
+    showToast('已生成并复制分享口令');
   } catch (e) {
     alert('生成口令失败：' + e.message);
   }
 }
 
-// Apple Calendar .ics export for native iOS Calendar Home Screen Widget
-function exportIcs() {
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//QingliCampus//Timetable//CN',
-    'X-WR-CALNAME:' + state.name
-  ];
-  const baseMonday = new Date(state.termStartDateIso + 'T00:00:00');
-  state.courses.forEach((c) => {
-    (c.sessions || []).forEach((s) => {
-      const st = (state.periodSlots.find((x) => x.period === s.startPeriod) || {}).startTime || '08:30';
-      const et = (state.periodSlots.find((x) => x.period === s.endPeriod) || {}).endTime || '09:50';
-      (s.weeks || [1]).forEach((w) => {
-        const d = new Date(baseMonday);
-        d.setDate(d.getDate() + (w - 1) * 7 + (s.dayOfWeek - 1));
-        const ymd = d.toISOString().slice(0, 10).replace(/-/g, '');
-        const dtStart = ymd + 'T' + st.replace(':', '') + '00';
-        const dtEnd = ymd + 'T' + et.replace(':', '') + '00';
-        lines.push('BEGIN:VEVENT');
-        lines.push(`UID:qingli-${c.id}-${s.id}-w${w}@qingli.campus`);
-        lines.push(`DTSTART;TZID=Asia/Shanghai:${dtStart}`);
-        lines.push(`DTEND;TZID=Asia/Shanghai:${dtEnd}`);
-        lines.push(`SUMMARY:${c.name}`);
-        if (s.location) lines.push(`LOCATION:${s.location}`);
-        lines.push('BEGIN:VALARM\nTRIGGER:-PT15M\nACTION:DISPLAY\nDESCRIPTION:即将上课\nEND:VALARM');
-        lines.push('END:VEVENT');
-      });
-    });
-  });
-  lines.push('END:VCALENDAR');
-  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+async function handleHashImport() {
+  const hash = window.location.hash || '';
+  try {
+    if (hash.startsWith('#import=')) {
+      const code = decodeURIComponent(hash.slice('#import='.length));
+      const parsed = await QingliImporters.decodeShareCode(code);
+      if (parsed && Array.isArray(parsed.courses)) {
+        openImportCenter('edu');
+        const drafts = [];
+        parsed.courses.forEach((c) => {
+          (c.sessions || [c]).forEach((s) => drafts.push({
+            selected: true, name: c.name, teacher: c.teacher || '', location: s.location || '',
+            dayOfWeek: s.dayOfWeek || 1, startPeriod: s.startPeriod || 1, endPeriod: s.endPeriod || 2, weeks: s.weeks
+          }));
+        });
+        renderImportDrafts(drafts, `链接口令提取：共 ${drafts.length} 条`);
+      }
+      history.replaceState(null, '', window.location.pathname);
+    } else if (hash.startsWith('#import_json=')) {
+      const rawB64 = hash.slice('#import_json='.length);
+      const parsed = await QingliImporters.decodeShareCode('QINGLI_JSON://' + rawB64);
+      if (parsed && Array.isArray(parsed.courses)) {
+        openImportCenter('edu');
+        const drafts = parsed.courses.map((c) => ({
+          selected: true, name: c.name, teacher: c.teacher || '', location: c.location || '',
+          dayOfWeek: c.dayOfWeek || 1, startPeriod: c.startPeriod || 1, endPeriod: c.endPeriod || 2, weeks: c.weeks
+        }));
+        renderImportDrafts(drafts, `Safari 书签抓取：共 ${drafts.length} 条课程`);
+      }
+      history.replaceState(null, '', window.location.pathname);
+    }
+  } catch (e) {
+    showToast('链接导入参数解析失败');
+  }
+}
+
+// ---------------- 7 Local Campus Tools ----------------
+function openTool(id) {
+  activeToolId = id;
+  const stage = document.getElementById('tool-stage');
+  stage.style.display = 'block';
+  stage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  if (id === 'stats') {
+    const courses = state.timetable.courses || [];
+    let totalSessions = 0, morning8 = 0;
+    const dayCounts = [0,0,0,0,0,0,0];
+    courses.forEach((c) => (c.sessions || []).forEach((s) => {
+      totalSessions++;
+      if (s.startPeriod === 1) morning8++;
+      if (s.dayOfWeek >= 1 && s.dayOfWeek <= 7) dayCounts[s.dayOfWeek - 1]++;
+    }));
+    const busiestIdx = dayCounts.indexOf(Math.max(...dayCounts));
+    stage.innerHTML = `<h3 style="margin-top:0;">📊 学期课表统计</h3>
+      <div class="grid-3">
+        <div class="glass card" style="padding:12px;"><div class="muted" style="font-size:12px;">课程总数</div><strong style="font-size:22px;">${courses.length} 门</strong></div>
+        <div class="glass card" style="padding:12px;"><div class="muted" style="font-size:12px;">周排课时段</div><strong style="font-size:22px;">${totalSessions} 节次</strong></div>
+        <div class="glass card" style="padding:12px;"><div class="muted" style="font-size:12px;">最忙一天 / 早八</div><strong style="font-size:18px;">周${DAYS[busiestIdx]} / ${morning8} 次</strong></div>
+      </div>`;
+  } else if (id === 'grade') {
+    stage.innerHTML = `<h3 style="margin-top:0;">🎯 期末目标分计算器</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+        <div><label class="small-lbl">当前平时分</label><input id="tg-reg" type="number" value="88" /></div>
+        <div><label class="small-lbl">平时分占比(%)</label><input id="tg-w" type="number" value="40" /></div>
+        <div><label class="small-lbl">总评目标分</label><input id="tg-target" type="number" value="75" /></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="calcTargetScore()">立即计算期末最低所需卷面分</button>
+      <div id="tg-result" style="margin-top:10px;font-weight:700;"></div>`;
+    calcTargetScore();
+  } else if (id === 'pomo') {
+    renderPomoStage();
+  } else if (id === 'water') {
+    const pct = Math.min(100, Math.round((state.pet.hydrationMl / 2000) * 100));
+    stage.innerHTML = `<h3 style="margin-top:0;">💧 今日喝水打卡（与璃小猫同步）</h3>
+      <p style="font-size:15px;">今日已饮水：<strong>${state.pet.hydrationMl} ml</strong> / 2000 ml (${pct}%)</p>
+      <div style="height:10px;border-radius:99px;background:rgba(148,163,184,0.25);overflow:hidden;margin-bottom:12px;"><div style="height:100%;width:${pct}%;background:var(--primary);"></div></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary btn-sm" onclick="addWater(250)">+ 喝一杯 (250ml)</button>
+        <button class="btn btn-emerald btn-sm" onclick="addWater(500)">+ 喝一瓶 (500ml)</button>
+        <button class="btn btn-outline btn-sm" onclick="addWater(-250)">撤回</button>
+      </div>`;
+  } else if (id === 'meal') {
+    stage.innerHTML = `<h3 style="margin-top:0;">🍜 今天吃什么抽签</h3>
+      <p class="muted" style="font-size:12px;">候选池：${state.mealOptions.map(escapeHtml).join(' · ')}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="btn btn-primary" onclick="spinMeal()">🎲 帮我抽一顿！</button>
+        <button class="btn btn-outline btn-sm" onclick="addMealOption()">+ 添加想吃的</button>
+      </div>
+      <div id="meal-result" style="font-size:20px;font-weight:800;color:var(--primary);"></div>`;
+  } else if (id === 'pdf') {
+    stage.innerHTML = `<h3 style="margin-top:0;">📄 多图转 A4 PDF（纯离线合成）</h3>
+      <p class="muted" style="font-size:12px;">选择多张作业或笔记照片，纯浏览器直接生成标准 A4 PDF 文档并下载。</p>
+      <input id="pdf-files" type="file" accept="image/*" multiple style="margin-bottom:10px;" />
+      <button class="btn btn-primary" onclick="runPdfTool()">立即合成下载 A4 PDF</button>`;
+  } else if (id === 'idphoto') {
+    stage.innerHTML = `<h3 style="margin-top:0;">🪪 证件照按 KB 压缩</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+        <div><label class="small-lbl">目标体积上限 (KB)</label><input id="id-kb" type="number" value="40" min="10" max="500" /></div>
+        <div><label class="small-lbl">尺寸比例</label><select id="id-ratio"><option value="orig">保持原比例</option><option value="1inch">标准一寸 (295×413)</option><option value="2inch">标准二寸 (413×579)</option></select></div>
+      </div>
+      <input id="id-file" type="file" accept="image/*" style="margin-bottom:10px;" />
+      <button class="btn btn-primary" onclick="runIdPhotoTool()">压缩并生成下载</button>
+      <div id="id-result" style="margin-top:10px;"></div>`;
+  }
+}
+
+function calcTargetScore() {
+  const reg = parseFloat(document.getElementById('tg-reg').value) || 0;
+  const w = Math.min(99, Math.max(1, parseFloat(document.getElementById('tg-w').value) || 40)) / 100;
+  const target = parseFloat(document.getElementById('tg-target').value) || 60;
+  const need = (target - reg * w) / (1 - w);
+  const el = document.getElementById('tg-result');
+  if (need <= 0) el.textContent = '稳了！当前平时分已足够达成目标 🎉';
+  else if (need > 100) el.textContent = `期末需考 ${need.toFixed(1)} 分（超过满分 100，请适当调整目标或争取平时分）`;
+  else el.textContent = `期末卷面至少需要考：${need.toFixed(1)} 分`;
+}
+
+function renderPomoStage() {
+  const mm = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
+  const ss = String(pomoSeconds % 60).padStart(2, '0');
+  document.getElementById('tool-stage').innerHTML = `<h3 style="margin-top:0;">🍅 番茄专注钟（已完成 ${state.pomodoroDone || 0} 次）</h3>
+    <div style="font-size:44px;font-weight:800;letter-spacing:2px;margin:10px 0;">${mm}:${ss}</div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary btn-sm" onclick="togglePomo()">${pomoRunning ? '暂停计时' : '开始专注'}</button>
+      <button class="btn btn-outline btn-sm" onclick="resetPomo()">重置 25 分钟</button>
+    </div>`;
+}
+
+function togglePomo() {
+  if (pomoRunning) {
+    clearInterval(pomoTimer);
+    pomoRunning = false;
+    if (activeToolId === 'pomo') renderPomoStage();
+    return;
+  }
+  pomoRunning = true;
+  pomoTimer = setInterval(() => {
+    pomoSeconds--;
+    if (pomoSeconds <= 0) {
+      clearInterval(pomoTimer);
+      pomoRunning = false;
+      pomoSeconds = 25 * 60;
+      state.pomodoroDone = (state.pomodoroDone || 0) + 1;
+      saveState();
+      showToast('🎉 完成一个 25 分钟番茄专注！休息一下吧');
+    }
+    if (activeToolId === 'pomo') renderPomoStage();
+  }, 1000);
+  if (activeToolId === 'pomo') renderPomoStage();
+}
+
+function resetPomo() {
+  clearInterval(pomoTimer);
+  pomoRunning = false;
+  pomoSeconds = 25 * 60;
+  if (activeToolId === 'pomo') renderPomoStage();
+}
+
+function addWater(delta) {
+  state.pet.hydrationMl = Math.max(0, (state.pet.hydrationMl || 0) + delta);
+  saveState();
+  renderPet();
+  openTool('water');
+}
+
+function spinMeal() {
+  const pool = state.mealOptions;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  document.getElementById('meal-result').textContent = `✨ 就决定是你了：${pick}！`;
+}
+
+function addMealOption() {
+  const m = prompt('输入你想加进抽签池的美食名称：');
+  if (m && m.trim()) {
+    state.mealOptions.push(m.trim());
+    saveState();
+    openTool('meal');
+  }
+}
+
+async function runPdfTool() {
+  const inp = document.getElementById('pdf-files');
+  if (!inp.files || !inp.files.length) return showToast('请先选择至少一张图片');
+  showToast('正在合成 A4 PDF...');
+  await QingliTools.generateMultiImagePdf(inp.files);
+  showToast('已生成并开始下载 PDF');
+}
+
+async function runIdPhotoTool() {
+  const inp = document.getElementById('id-file');
+  if (!inp.files || !inp.files[0]) return showToast('请先选择证件照原图');
+  const kb = parseInt(document.getElementById('id-kb').value, 10) || 40;
+  const ratio = document.getElementById('id-ratio').value;
+  const res = await QingliTools.compressIdPhotoToKb(inp.files[0], kb, ratio);
+  document.getElementById('id-result').innerHTML = `<div class="muted" style="font-size:12px;margin-bottom:6px;">输出尺寸 ${res.width}×${res.height} · 精确体积 ${res.kb} KB</div>
+    <a class="btn btn-emerald btn-sm" href="${res.dataUrl}" download="证件照_${res.kb}KB.jpg">下载压缩后证件照 (${res.kb} KB)</a>`;
+}
+
+// ---------------- Apple Helpers, Term Settings, Backup & Clear ----------------
+async function handleCopyScriptable() {
+  if (!state.timetable.courses.length) return showToast('当前课表为空，建议先导入课程后再复制脚本');
+  try {
+    await QingliTools.copyScriptableWidget(state.timetable);
+    alert('已复制 Scriptable 小组件代码！打开 iPhone 的 Scriptable App 新建脚本粘贴保存即可在桌面添加。');
+  } catch (e) {
+    showToast('复制失败：请允许剪贴板权限');
+  }
+}
+
+function openTermModal() {
+  document.getElementById('term-name').value = state.timetable.name || '';
+  document.getElementById('term-start').value = state.timetable.termStartDateIso || getMondayIso();
+  document.getElementById('term-weeks').value = state.timetable.totalWeeks || 20;
+  document.getElementById('term-weekends').checked = state.timetable.showWeekends !== false;
+}
+
+function saveTermSettings() {
+  state.timetable.name = document.getElementById('term-name').value.trim() || '我的大学课表';
+  state.timetable.termStartDateIso = document.getElementById('term-start').value || getMondayIso();
+  state.timetable.totalWeeks = Math.min(30, Math.max(1, parseInt(document.getElementById('term-weeks').value, 10) || 20));
+  state.timetable.showWeekends = document.getElementById('term-weekends').checked;
+  saveState();
+  currentWeek = calcCurrentWeek(state.timetable);
+  closeModal('modal-term');
+  renderAll();
+  showToast('已更新学期设置');
+}
+
+function exportJsonBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${state.name}.ics`;
+  a.download = `清璃课表备份_${localIso(new Date())}.json`;
   a.click();
 }
 
-// iOS Scriptable Liquid Glass Home Screen Widget Generator
-async function copyScriptableWidget() {
-  const compactCourses = state.courses.map((c) => ({
-    n: c.name,
-    s: (c.sessions || []).map((x) => ({ d: x.dayOfWeek, p: `${x.startPeriod}-${x.endPeriod}`, l: x.location || '' }))
-  }));
-  const script = `// 清璃校园 · iPhone Scriptable 粉彩桌面小组件
-const COURSES = ${JSON.stringify(compactCourses)};
-const w = new ListWidget();
-const grad = new LinearGradient();
-grad.colors = [new Color("#E0F2FE"), new Color("#F8FAFC")];
-grad.locations = [0, 1];
-w.backgroundGradient = grad;
-w.setPadding(12, 14, 12, 14);
-const now = new Date();
-const dow = now.getDay() || 7;
-const names = ["周一","周二","周三","周四","周五","周六","周日"];
-const head = w.addText("清璃课表 · " + names[dow-1]);
-head.font = Font.boldSystemFont(14);
-head.textColor = new Color("#0369A1");
-w.addSpacer(6);
-let list = [];
-COURSES.forEach(c => c.s.forEach(ss => { if (ss.d === dow) list.push({n:c.n, p:ss.p, l:ss.l}); }));
-list.sort((a,b) => parseInt(a.p) - parseInt(b.p));
-if (!list.length) {
-  const empty = w.addText("今天没有课程 ✨");
-  empty.font = Font.systemFont(12);
-  empty.textColor = new Color("#475569");
-} else {
-  list.slice(0, 4).forEach(it => {
-    const row = w.addText(\`第\${it.p}节 \${it.n} @\${it.l}\`);
-    row.font = Font.mediumSystemFont(12);
-    row.textColor = new Color("#0F172A");
-    w.addSpacer(3);
-  });
-}
-Script.setWidget(w);
-Script.complete();`;
-  await navigator.clipboard.writeText(script);
-  alert('已复制 Scriptable 小组件代码！打开 iPhone 上的 Scriptable App 新建脚本粘贴保存，再到桌面添加 Scriptable 小组件即可。');
+function importJsonBackup(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed.timetable) throw new Error('无效备份格式');
+      state = Object.assign(createFreshState(), parsed);
+      saveState();
+      currentWeek = calcCurrentWeek(state.timetable);
+      renderAll();
+      showToast('已成功从 JSON 恢复所有数据');
+    } catch (e) {
+      alert('恢复失败：' + e.message);
+    }
+  };
+  reader.readAsText(file);
 }
 
-// High-res iPhone Lock Screen Timetable PNG Generator
-function exportWallpaperPng() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1170;
-  canvas.height = 2532;
-  const ctx = canvas.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 1170, 2532);
-  grad.addColorStop(0, '#BAE6FD');
-  grad.addColorStop(0.5, '#EFF6FF');
-  grad.addColorStop(1, '#CCFBF1');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 1170, 2532);
-
-  // Frosted timetable card placed below iOS Lock Screen clock
-  ctx.fillStyle = 'rgba(255,255,255,0.82)';
-  ctx.beginPath();
-  ctx.roundRect(64, 620, 1042, 1680, 52);
-  ctx.fill();
-
-  ctx.fillStyle = '#0369A1';
-  ctx.font = 'bold 40px sans-serif';
-  ctx.fillText(`${state.name} · 第 ${currentWeek} 周`, 110, 700);
-
-  const colW = (1042 - 90) / 7;
-  const startX = 110;
-  const startY = 760;
-  const rowH = 120;
-
-  ctx.font = 'bold 26px sans-serif';
-  DAYS.forEach((d, idx) => {
-    ctx.fillStyle = '#334155';
-    ctx.fillText('周' + d, startX + idx * colW + 32, startY);
-  });
-
-  state.courses.forEach((c) => {
-    (c.sessions || []).forEach((s) => {
-      if (s.weeks && !s.weeks.includes(currentWeek)) return;
-      const [bg, fg] = PALETTE[(c.colorIndex || 0) % PALETTE.length];
-      const x = startX + (s.dayOfWeek - 1) * colW + 6;
-      const y = startY + 34 + (s.startPeriod - 1) * rowH;
-      const h = (s.endPeriod - s.startPeriod + 1) * rowH - 12;
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.roundRect(x, y, colW - 12, h, 20);
-      ctx.fill();
-      ctx.fillStyle = fg;
-      ctx.font = 'bold 22px sans-serif';
-      ctx.fillText(c.name.slice(0, 5), x + 10, y + 36);
-      ctx.font = '18px sans-serif';
-      ctx.fillText((s.location || '').slice(0, 6), x + 10, y + 68);
-    });
-  });
-
-  const a = document.createElement('a');
-  a.href = canvas.toDataURL('image/png');
-  a.download = `清璃锁屏课表_第${currentWeek}周.png`;
-  a.click();
+function clearAllCourses() {
+  if (!confirm('确定要清空当前所有课程、备考和待办记录，恢复到全新空白状态吗？')) return;
+  state = createFreshState();
+  saveState();
+  currentWeek = 1;
+  renderAll();
+  showToast('已清空并恢复全新空白状态');
 }
 
+// ---------------- Navigation & Modals ----------------
 function switchTab(tab) {
-  ['week', 'today', 'apple'].forEach((t) => {
+  ['week', 'today', 'tools', 'me'].forEach((t) => {
     document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
     document.getElementById('btn-tab-' + t).classList.toggle('active', t === tab);
   });
 }
 
-function openModal(id) { document.getElementById(id).style.display = 'flex'; }
-function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function openModal(id) {
+  if (id === 'modal-wallpaper') syncWallpaperSliders();
+  if (id === 'modal-term') openTermModal();
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
 
 function renderAll() {
+  applyTheme();
   renderWeek();
   renderToday();
 }
@@ -396,5 +1203,8 @@ function renderAll() {
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
+window.addEventListener('hashchange', handleHashImport);
+
 renderAll();
-syncIpWeather();
+syncIpWeather(false);
+handleHashImport();
