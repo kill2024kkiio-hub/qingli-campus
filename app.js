@@ -526,6 +526,7 @@ function renderPet() {
   if (state.pet.hydrationDate !== todayStr) {
     state.pet.hydrationDate = todayStr;
     state.pet.hydrationMl = 0;
+    state.pet.hydrationLog = [];
     saveState();
   }
   const mood = evaluatePetMood();
@@ -1110,14 +1111,58 @@ function renderToolBody(id) {
   } else if (id === 'pomo') {
     renderPomoStage();
   } else if (id === 'water') {
-    const pct = Math.min(100, Math.round((state.pet.hydrationMl / 2000) * 100));
-    body.innerHTML = `<p style="font-size:14px;margin-top:0;">今日已饮水：<strong>${state.pet.hydrationMl} ml</strong> / 2000 ml (${pct}%)</p>
-      <div style="height:10px;border-radius:99px;background:rgba(148,163,184,0.25);overflow:hidden;margin-bottom:12px;"><div style="height:100%;width:${pct}%;background:var(--primary);"></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-primary btn-sm" onclick="addWater(250)">+ 喝一杯 (250ml)</button>
-        <button class="btn btn-emerald btn-sm" onclick="addWater(500)">+ 喝一瓶 (500ml)</button>
+    const DRINK_PRESETS = [
+      { id: 'water', icon: '💧', label: '白开水', ratio: 1.0, color: '#38BDF8', sub: '#BAE6FD' },
+      { id: 'lemon', icon: '🍋', label: '柠檬水', ratio: 1.05, color: '#FBBF24', sub: '#FDE68A' },
+      { id: 'tea', icon: '🍵', label: '清茶', ratio: 0.90, color: '#34D399', sub: '#A7F3D0' },
+      { id: 'milk', icon: '🥛', label: '温牛奶', ratio: 1.10, color: '#F472B6', sub: '#FBCFE8' },
+      { id: 'coffee', icon: '☕', label: '冰美式', ratio: 0.75, color: '#A78BFA', sub: '#DDD6FE' }
+    ];
+    const selId = state.pet.selectedDrinkId || 'water';
+    const drink = DRINK_PRESETS.find((d) => d.id === selId) || DRINK_PRESETS[0];
+    const ml = state.pet.hydrationMl || 0;
+    const pct = Math.min(100, Math.round((ml / 2000) * 100));
+    const streak = state.pet.hydrationStreak || 0;
+    const fillH = Math.round(92 * (pct / 100));
+    const waveY = 104 - fillH;
+    const logs = (state.pet.hydrationLog || []).slice(-3).reverse();
+    body.innerHTML = `
+      <div class="water-hero-box">
+        <svg class="water-cup-svg" viewBox="0 0 90 118" aria-label="波浪饮水杯">
+          <defs>
+            <clipPath id="webCupClip">
+              <path d="M16,12 L74,12 L68,104 Q67,110 60,110 L30,110 Q23,110 22,104 Z" />
+            </clipPath>
+          </defs>
+          <path d="M16,12 L74,12 L68,104 Q67,110 60,110 L30,110 Q23,110 22,104 Z" fill="rgba(148,163,184,0.12)" stroke="rgba(148,163,184,0.45)" stroke-width="2" />
+          <g clip-path="url(#webCupClip)">
+            <path class="water-wave-anim" d="M0,${waveY} Q20,${waveY - 6} 40,${waveY} T80,${waveY} T120,${waveY} T160,${waveY} L160,118 L0,118 Z" fill="${drink.sub}" opacity="0.65" />
+            <path class="water-wave-anim" style="animation-duration:2.0s;" d="M-20,${waveY + 2} Q0,${waveY + 8} 20,${waveY + 2} T60,${waveY + 2} T100,${waveY + 2} T140,${waveY + 2} T180,${waveY + 2} L180,118 L-20,118 Z" fill="${drink.color}" opacity="0.88" />
+            ${pct > 8 ? `<circle cx="38" cy="${Math.min(102, waveY + 18)}" r="2.2" fill="#fff" opacity="0.7" /><circle cx="56" cy="${Math.min(98, waveY + 26)}" r="1.6" fill="#fff" opacity="0.6" />` : ''}
+          </g>
+          <text x="45" y="64" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">${pct}%</text>
+        </svg>
+        <div style="flex:1;min-width:170px;">
+          <div style="font-size:16px;font-weight:800;">${ml} <span class="muted" style="font-size:12px;">/ 2000 ml</span></div>
+          <div class="muted" style="font-size:11.5px;margin-top:3px;">当前饮品：${drink.icon} ${drink.label}（补水系数 ${Math.round(drink.ratio * 100)}%）</div>
+          <div class="water-badges-row">
+            <span class="water-badge-pill ${ml >= 500 ? 'done' : ''}">💧 萌芽 500ml</span>
+            <span class="water-badge-pill ${ml >= 1000 ? 'done' : ''}">✨ 元气 1000ml</span>
+            <span class="water-badge-pill ${ml >= 2000 ? 'done' : ''}">🏆 冠军 2000ml</span>
+            <span class="water-badge-pill ${streak > 0 ? 'done' : ''}">🔥 连续 ${streak} 天</span>
+          </div>
+        </div>
+      </div>
+      <div class="drink-presets-row">
+        ${DRINK_PRESETS.map((d) => `<button type="button" class="drink-chip ${d.id === drink.id ? 'active' : ''}" onclick="selectWaterDrink('${d.id}')">${d.icon} ${d.label}</button>`).join('')}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <button class="btn btn-outline btn-sm" onclick="addWater(150)">+150ml 一小口</button>
+        <button class="btn btn-primary btn-sm" onclick="addWater(250)">+250ml 一杯</button>
+        <button class="btn btn-emerald btn-sm" onclick="addWater(500)">+500ml 一大瓶</button>
         <button class="btn btn-outline btn-sm" onclick="addWater(-250)">撤回</button>
-      </div>`;
+      </div>
+      ${logs.length ? `<div class="muted" style="font-size:11px;">最近记录：${logs.map((x) => `${escapeHtml(x)}`).join(' · ')}</div>` : ''}`;
   } else if (id === 'meal') {
     body.innerHTML = `<p class="muted" style="font-size:12px;margin-top:0;">候选池：${state.mealOptions.map(escapeHtml).join(' · ')}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
@@ -1193,8 +1238,31 @@ function resetPomo() {
   if (activeToolId === 'pomo') renderPomoStage();
 }
 
-function addWater(delta) {
-  state.pet.hydrationMl = Math.max(0, (state.pet.hydrationMl || 0) + delta);
+function selectWaterDrink(drinkId) {
+  state.pet.selectedDrinkId = drinkId;
+  saveState();
+  renderToolBody('water');
+}
+
+function addWater(deltaRaw) {
+  const todayStr = localIso(new Date());
+  const ratios = { water: 1.0, lemon: 1.05, tea: 0.90, milk: 1.10, coffee: 0.75 };
+  const labels = { water: '💧白开水', lemon: '🍋柠檬水', tea: '🍵清茶', milk: '🥛温牛奶', coffee: '☕冰美式' };
+  const dId = state.pet.selectedDrinkId || 'water';
+  const effectiveDelta = deltaRaw > 0 ? Math.round(deltaRaw * (ratios[dId] || 1.0)) : deltaRaw;
+  const prev = state.pet.hydrationMl || 0;
+  const next = Math.max(0, prev + effectiveDelta);
+  state.pet.hydrationMl = next;
+  if (deltaRaw > 0) {
+    if (!Array.isArray(state.pet.hydrationLog)) state.pet.hydrationLog = [];
+    state.pet.hydrationLog.push(`${labels[dId] || '💧白开水'} ${deltaRaw}ml`);
+    if (state.pet.hydrationLog.length > 8) state.pet.hydrationLog = state.pet.hydrationLog.slice(-8);
+    if (next >= 2000 && state.pet.hydrationStreakDate !== todayStr) {
+      state.pet.hydrationStreakDate = todayStr;
+      state.pet.hydrationStreak = (state.pet.hydrationStreak || 0) + 1;
+      showToast('🏆 今日 2000ml 补水达成！连续打卡 +1 天');
+    }
+  }
   saveState();
   renderPet();
   renderToolBody('water');
@@ -1497,8 +1565,15 @@ function handleNextCardClick() {
 // ---------------- Navigation & Modals ----------------
 function switchTab(tab) {
   ['week', 'today', 'tools', 'me'].forEach((t) => {
-    document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
-    document.getElementById('btn-tab-' + t).classList.toggle('active', t === tab);
+    const sec = document.getElementById('tab-' + t);
+    const active = t === tab;
+    sec.style.display = active ? 'block' : 'none';
+    if (active) {
+      sec.classList.remove('tab-enter');
+      void sec.offsetWidth;
+      sec.classList.add('tab-enter');
+    }
+    document.getElementById('btn-tab-' + t).classList.toggle('active', active);
   });
 }
 

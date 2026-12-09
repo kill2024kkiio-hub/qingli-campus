@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qingli-campus-v1.2.9';
+const CACHE_NAME = 'qingli-campus-v1.2.10';
 const ASSETS = [
   './',
   './index.html',
@@ -8,9 +8,12 @@ const ASSETS = [
   './app.js',
   './importers.js',
   './tools.js',
+  './games.js',
   './manifest.webmanifest',
   './assets/icon-campus.png',
   './assets/apple-touch-icon.png',
+  './assets/donate_alipay.jpg',
+  './assets/donate_wechat.jpg',
   './assets/pet/cat_relax.png',
   './assets/pet/cat_study.png',
   './assets/pet/cat_happy.png',

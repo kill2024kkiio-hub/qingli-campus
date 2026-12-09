@@ -4,13 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#E8F6FF" />
-  <title>清璃校园 · 广生态课表与苹果桌面网页版 (v1.2.6)</title>
+  <title>清璃校园 · 广生态课表与苹果桌面网页版 (v1.2.7)</title>
   <link rel="icon" type="image/png" href="./assets/icon-campus.png?v=3" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
-<body class="home-macaron">
+<body class="home-macaron aurora-live">
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
   <div class="sky-deco" aria-hidden="true">
     <span class="cloud-blob c1"></span>
     <span class="cloud-blob c2"></span>
@@ -25,16 +26,18 @@
       <a class="brand" href="./index.html">
         <img src="./assets/icon-campus.png?v=3" alt="清璃校园熊猫公仔图标" />
         <span>清璃校园</span>
-        <span class="ver-pill">v1.2.6</span>
+        <span class="ver-pill">v1.2.7</span>
       </a>
       <div class="nav-actions">
         <a class="btn btn-sm btn-macaron-outline" href="#downloads">版本下载</a>
+        <a class="btn btn-sm btn-macaron-outline" href="#arcade">🎮 摸鱼小院</a>
+        <a class="btn btn-sm btn-macaron-outline" href="#donate">☕ 请喝咖啡</a>
         <button class="btn btn-sm btn-macaron-pink-outline" type="button" onclick="openHomePwaModal()">🍎 加桌教程</button>
         <a class="btn btn-sm btn-macaron-sky" href="./app.html">打开苹果课表 →</a>
       </div>
     </nav>
 
-    <section class="hero-macaron">
+    <section class="hero-macaron reveal-up in-view">
       <div class="hero-copy">
         <span class="macaron-pill-badge">✨ 广东生态工程职业学院 · 纯本地零广告课表助手</span>
         <h1 class="home-h1">把每周早八与教室，<br /><span class="grad-txt">装进软萌口袋里</span> 🐼</h1>
@@ -43,8 +46,8 @@
           iPhone 同学用 Safari <b>「添加到主屏幕」</b>，也能拥有独立熊猫桌面图标、开屏动画和顶部「下一节」实时提醒！
         </p>
         <div class="hero-cta-row">
-          <a class="btn btn-macaron-sky" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.6/qingli-campus-gdsty-v1.2.6.apk" download>
-            🤖 下载广生态安卓版 v1.2.6
+          <a class="btn btn-macaron-sky" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.7/qingli-campus-gdsty-v1.2.7.apk" download>
+            🤖 下载广生态安卓版 v1.2.7
           </a>
           <a class="btn btn-macaron-pink" href="./app.html">
             🍎 打开苹果网页版
@@ -64,12 +67,54 @@
           <span class="halo-ring r2"></span>
           <img src="./assets/icon-campus.png?v=3" alt="清璃校园二创熊猫图标" />
         </button>
-        <div class="mascot-hint">👆 戳戳软萌小熊猫试试看</div>
+        <div class="mascot-hint">👆 戳戳软萌小熊猫试试看 · 轻点背景会冒星星哦</div>
       </div>
     </section>
 
-    <section id="downloads" class="grid-2 home-cards">
-      <article class="card macaron-card card-sky">
+    <!-- Animated Showcase Tab Switcher -->
+    <section class="showcase-wrap reveal-up">
+      <div class="showcase-tabs-bar">
+        <div class="showcase-glider" id="showcase-glider"></div>
+        <button type="button" class="showcase-tab active" onclick="switchShowcaseTab(0)">🤖 广生态安卓亮点</button>
+        <button type="button" class="showcase-tab" onclick="switchShowcaseTab(1)">🍎 苹果桌面端实况</button>
+        <button type="button" class="showcase-tab" onclick="switchShowcaseTab(2)">💧 新版喝水与小组件</button>
+      </div>
+      <div class="showcase-viewport glass">
+        <div class="showcase-panel active">
+          <div class="showcase-panel-inner">
+            <img src="./assets/icon-campus.png?v=3" alt="广生态安卓图标" />
+            <div>
+              <span class="chip chip-sky">AIC / JW 免框架教务直连</span>
+              <h4>登录后一键抓课，自动补全教学楼教室全称</h4>
+              <p>弹性滑屏切卡 + 全新浮窗安全留白，4×2 / 4×4 高清琉璃桌面小组件抬手就能看下节课。</p>
+            </div>
+          </div>
+        </div>
+        <div class="showcase-panel">
+          <div class="showcase-panel-inner">
+            <img src="./assets/apple-touch-icon.png?v=3" alt="苹果主屏幕图标" />
+            <div>
+              <span class="chip chip-pink">Safari 添加到主屏幕秒开</span>
+              <h4>顶部置顶「正在上课 / 下一节」实时倒计时卡片</h4>
+              <p>内置免费视觉 AI 截屏导入、豆包/Kimi 文本提取、<code>QINGLI://</code> 跨端同步与系统日历 <code>.ics</code> 导出。</p>
+            </div>
+          </div>
+        </div>
+        <div class="showcase-panel">
+          <div class="showcase-panel-inner">
+            <img src="./assets/pet/cat_happy.png" alt="璃小猫喝水陪伴" />
+            <div>
+              <span class="chip chip-sky">波浪水杯 × 璃小猫陪伴</span>
+              <h4>清水、柠檬水、奶茶咖啡按系数记录，达标解锁饮水勋章</h4>
+              <p>动态斜摇液体波浪杯 + 冒泡特效，每天补水进度实时同步到桌宠状态与桌面小组件！</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="downloads" class="grid-2 home-cards reveal-up">
+      <article class="card macaron-card card-sky tilt-card">
         <div class="card-head-row">
           <img class="mini-app-icon" src="./assets/icon-campus.png?v=3" alt="广生态安卓专供版图标" />
           <div>
@@ -78,19 +123,19 @@
           </div>
         </div>
         <p class="home-muted">
-          深度适配广生态教务（AIC / JW 免框架直连提取），搭配桌面小组件、自选壁纸画框与可互动「璃小猫」学习伴侣。
+          深度适配广生态教务（AIC / JW 免框架直连提取），搭配桌面小组件、自选壁纸画框与升级版「波浪水杯」每日喝水打卡。
         </p>
         <ul class="candy-list">
           <li>💙 一键直达广生态教务，登录后自动抓取完整课表与教室</li>
           <li>📸 内置免费视觉 AI 识图，教务截图直接转成整洁周课表</li>
-          <li>🎨 支持桌面 4×2/4×4 小组件、画框壁纸与全新开屏动画</li>
+          <li>🎨 弹性滑屏切卡、2×2 璃小猫桌宠与全新马卡龙开屏动画</li>
         </ul>
-        <a class="btn btn-macaron-sky full-w" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.6/qingli-campus-gdsty-v1.2.6.apk" download>
-          下载广生态专供版 APK (v1.2.6)
+        <a class="btn btn-macaron-sky full-w" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.7/qingli-campus-gdsty-v1.2.7.apk" download>
+          下载广生态专供版 APK (v1.2.7)
         </a>
       </article>
 
-      <article class="card macaron-card card-pink">
+      <article class="card macaron-card card-pink tilt-card">
         <div class="card-head-row">
           <img class="mini-app-icon apple-squircle" src="./assets/apple-touch-icon.png?v=3" alt="苹果桌面版图标" />
           <div>
@@ -113,41 +158,117 @@
       </article>
     </section>
 
-    <section class="section-head">
+    <!-- Dual Independent Online Mini-Games -->
+    <section id="arcade" class="section-head reveal-up">
+      <h2>🎮 校园摸鱼小院 · 官网在线小游戏</h2>
+      <p class="home-muted">下课休息打开清璃官网也能摸鱼解压！钓鱼池与阳台种菜彼此独立计分，数据自动存在你的浏览器里～</p>
+      <div class="arcade-mode-bar">
+        <button type="button" class="arcade-mode-btn active" data-mode="both" onclick="switchGameMode('both')">✨ 双玩法同屏</button>
+        <button type="button" class="arcade-mode-btn" data-mode="fish" onclick="switchGameMode('fish')">🎣 只看钓鱼池</button>
+        <button type="button" class="arcade-mode-btn" data-mode="farm" onclick="switchGameMode('farm')">🥬 只看种菜田</button>
+      </div>
+    </section>
+
+    <section id="arcade-grid" class="grid-2 arcade-grid reveal-up">
+      <!-- Game 1: Fishing -->
+      <article id="game-slot-fish" class="card macaron-card game-card tilt-card">
+        <div class="game-top-bar">
+          <div>
+            <span class="chip chip-sky">独立积分 · 休闲垂钓</span>
+            <h3>🎣 生态湖摸鱼钓鱼</h3>
+          </div>
+          <div class="game-score-box">
+            <span>总分 <b id="fish-score">0</b></span>
+            <span>渔获 <b id="fish-count">0</b></span>
+          </div>
+        </div>
+        <canvas id="pond-canvas" class="pond-canvas" width="440" height="190"></canvas>
+        <div class="game-status-line" id="fish-status">点下方按钮抛竿下钩，浮漂抖动时立刻收竿！</div>
+        <div class="dex-row" id="fish-book" aria-label="鱼类图鉴"></div>
+        <button id="fish-action-btn" type="button" class="btn btn-macaron-sky full-w" onclick="handleFishAction()">🎣 抛竿下钩</button>
+      </article>
+
+      <!-- Game 2: Farming -->
+      <article id="game-slot-farm" class="card macaron-card game-card farm-card tilt-card">
+        <div class="game-top-bar">
+          <div>
+            <span class="chip chip-pink">独立积分 · 阳台农田</span>
+            <h3>🥬 开心阳台种菜</h3>
+          </div>
+          <div class="game-score-box">
+            <span>菜园分 <b id="farm-score">0</b></span>
+            <span>收获 <b id="farm-harvested">0</b></span>
+          </div>
+        </div>
+        <div class="seed-row" id="farm-seeds"></div>
+        <div class="farm-plots" id="farm-plots"></div>
+        <div class="game-status-line" id="farm-status">选好种子点空花盆种下，成长中点击可「💧浇水提速」！</div>
+      </article>
+    </section>
+
+    <section class="section-head reveal-up">
       <h2>为什么大家都喜欢用清璃？🌈</h2>
       <p class="home-muted">把烦人的查课表，变成每天打开都很开心的小仪式</p>
     </section>
 
-    <section class="grid-4 home-bento">
-      <div class="card macaron-mini">
+    <section class="grid-4 home-bento reveal-up">
+      <div class="card macaron-mini tilt-card">
         <div class="mini-ico">📸</div>
         <h4>截图 3 秒变课表</h4>
         <p class="home-muted">内置免费视觉 AI 引擎，自动校准节次与广生态教学楼教室，告别手动一个个填。</p>
       </div>
-      <div class="card macaron-mini">
+      <div class="card macaron-mini tilt-card">
         <div class="mini-ico">⏰</div>
         <h4>下节课一眼就看到</h4>
         <p class="home-muted">苹果版顶部置顶实时倒计时卡片，安卓支持桌面小组件，赶课踩点再也不翻相册。</p>
       </div>
-      <div class="card macaron-mini">
-        <div class="mini-ico">🎀</div>
-        <h4>萌宠陪伴与壁纸画框</h4>
-        <p class="home-muted">换上喜欢的照片当课表画框，全新 3D 熊猫公仔图标与灵动开屏让每天学习更有动力。</p>
+      <div class="card macaron-mini tilt-card">
+        <div class="mini-ico">💧</div>
+        <h4>波浪水杯元气打卡</h4>
+        <p class="home-muted">清水、柠檬水、热茶、咖啡多饮品系数换算，动态液面伴你和璃小猫天天补水。</p>
       </div>
-      <div class="card macaron-mini">
+      <div class="card macaron-mini tilt-card">
         <div class="mini-ico">🔒</div>
         <h4>纯本地存储 · 零广告</h4>
         <p class="home-muted">无需注册登录，不上传个人课表隐私，免费无弹出广告，开源项目欢迎同学们一起变更好。</p>
       </div>
     </section>
 
-    <footer class="home-footer">
-      清璃校园（Qingli Campus）v1.2.6 · 广东生态工程职业学院 · 纯本地无广告<br />
-      <a href="./legal.html#privacy">隐私政策与数据说明</a> ·
-      <a href="./legal.html#disclaimer">官方免责声明与开源许可</a> ·
-      <a href="./app.html">苹果与网页版入口</a>
+    <!-- Donate / Buy me a coffee -->
+    <section id="donate" class="section-head reveal-up">
+      <h2>☕ 打赏请喝咖啡</h2>
+      <p class="home-muted">清璃校园完全免费、纯本地零广告维护。如果这个小工具帮到过你，欢迎请开发者喝杯冰美式呀（金额随意）💙</p>
+    </section>
+
+    <section class="grid-2 donate-grid reveal-up">
+      <div class="card macaron-card donate-card tilt-card" onclick="openQrLightbox('./assets/donate_alipay.jpg?v=1', '支付宝扫码 · 请喝咖啡 💙')">
+        <div class="donate-badge ali">支付宝 Alipay</div>
+        <img class="donate-qr-img" src="./assets/donate_alipay.jpg?v=1" alt="支付宝打赏请喝咖啡二维码" />
+        <div class="donate-tip">点击二维码可放大保存 / 长按识别</div>
+      </div>
+      <div class="card macaron-card donate-card tilt-card" onclick="openQrLightbox('./assets/donate_wechat.jpg?v=1', '微信支付扫码 · 请喝咖啡 💚')">
+        <div class="donate-badge wx">微信支付 WeChat Pay</div>
+        <img class="donate-qr-img" src="./assets/donate_wechat.jpg?v=1" alt="微信支付打赏请喝咖啡二维码" />
+        <div class="donate-tip">点击二维码可放大保存 / 长按识别</div>
+      </div>
+    </section>
+
+    <footer class="home-footer reveal-up">
+      <div><strong>Copyright © 2026 清璃校园（Qingli Campus）. All Rights Reserved.</strong></div>
+      <div>
+        联系与反馈：<a href="mailto:wjjk039341@126.com">wjjk039341@126.com</a>
+        <button type="button" class="copy-email-btn" onclick="copyAuthorEmail()">复制邮箱</button>
+      </div>
+      <div>
+        广生态工程职业学院同学的轻巧课表工具 · 纯本地无广告 ·
+        <a href="./legal.html#privacy">隐私政策</a> ·
+        <a href="./legal.html#disclaimer">免责声明</a> ·
+        <a href="./app.html">苹果桌面版</a>
+      </div>
     </footer>
   </div>
+
+  <div id="home-toast" class="home-toast" role="status" aria-live="polite"></div>
 
   <!-- Home 3-Step Apple Add-to-Home Guide Modal -->
   <div id="home-pwa-modal" class="home-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="home-pwa-title" onclick="if(event.target===this) closeHomePwaModal()">
@@ -190,13 +311,25 @@
     </div>
   </div>
 
+  <!-- Donation QR Lightbox -->
+  <div id="qr-lightbox" class="home-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qr-lightbox-title" onclick="if(event.target===this) closeQrLightbox()">
+    <div class="home-modal-sheet" style="text-align:center;">
+      <div class="home-modal-head" style="justify-content:space-between;">
+        <h3 id="qr-lightbox-title" style="margin:0;">扫码请喝咖啡 ☕</h3>
+        <button class="close-x" type="button" onclick="closeQrLightbox()" aria-label="关闭">✕</button>
+      </div>
+      <img id="qr-lightbox-img" src="" alt="赞赏二维码大图" style="width:100%;max-width:320px;border-radius:18px;box-shadow:0 12px 30px rgba(15,23,42,0.14);" />
+      <p class="home-muted" style="margin-top:12px;">长按保存图片或直接扫码支持，感谢你的心意 ✨</p>
+    </div>
+  </div>
+
   <script>
     const MASCOT_QUOTES = [
       '早八也要元气满满哦！点我打个招呼 ✨',
       '广生态同学拍张课表截图，3 秒就排好啦 📸',
+      '下面还有摸鱼钓鱼和阳台种菜小游戏快试试 🎣',
       'iPhone 点 Safari 分享 → 添加到主屏幕超丝滑 🍎',
-      '挑眉看你：今天的教室都记牢了嘛 🐼',
-      '纯本地保存零广告，放心把一周交给我 💙'
+      '挑眉看你：今天记得和璃小猫一起多喝水呀 💧'
     ];
     let quoteIdx = 0;
     function pokeMascot() {
@@ -213,6 +346,10 @@
         btn.classList.remove('jelly');
         void btn.offsetWidth;
         btn.classList.add('jelly');
+        if (window.spawnHomeSparkle) {
+          const r = btn.getBoundingClientRect();
+          window.spawnHomeSparkle(r.left + r.width / 2, r.top + r.height / 2, 14);
+        }
       }
     }
     function openHomePwaModal() {
@@ -224,5 +361,6 @@
       if (m) m.classList.remove('open');
     }
   </script>
+  <script src="./games.js?v=1"></script>
 </body>
 </html>
