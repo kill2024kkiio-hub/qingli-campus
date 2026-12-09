@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="only light" />
   <meta name="theme-color" content="#E8F6FF" />
-  <title>清璃校园 · 广生态课表与苹果桌面网页版 (v1.2.7)</title>
+  <title>清璃校园 · 广生态课表与苹果桌面网页版 (v1.2.8)</title>
   <link rel="icon" type="image/png" href="./assets/icon-campus.png?v=3" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body class="home-macaron aurora-live">
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
@@ -26,7 +27,7 @@
       <a class="brand" href="./index.html">
         <img src="./assets/icon-campus.png?v=3" alt="清璃校园熊猫公仔图标" />
         <span>清璃校园</span>
-        <span class="ver-pill">v1.2.7</span>
+        <span class="ver-pill">v1.2.8</span>
       </a>
       <div class="nav-actions">
         <a class="btn btn-sm btn-macaron-outline" href="#downloads">版本下载</a>
@@ -39,21 +40,24 @@
 
     <section class="hero-macaron reveal-up in-view">
       <div class="hero-copy">
-        <span class="macaron-pill-badge">✨ 广东生态工程职业学院 · 纯本地零广告课表助手</span>
+        <span class="macaron-pill-badge">✨ 广东生态工程职业学院 · 纯本地零广告 · 免费短网址：<a href="https://qinglixianyuan.pages.dev/" style="color:#0284C7;text-decoration:none;font-weight:800;">qinglixianyuan.pages.dev</a></span>
         <h1 class="home-h1">把每周早八与教室，<br /><span class="grad-txt">装进软萌口袋里</span> 🐼</h1>
         <p class="home-sub">
-          专为广生态同学打造的轻巧课表：内置广生态教务一键提取、截屏免费视觉 AI 自动识图。
+          专为广生态同学打造的轻巧课表（安装包已瘦身至约 16MB + 多线路极速下载）：内置广生态教务一键提取、截屏免费视觉 AI 自动识图。
           iPhone 同学用 Safari <b>「添加到主屏幕」</b>，也能拥有独立熊猫桌面图标、开屏动画和顶部「下一节」实时提醒！
         </p>
         <div class="hero-cta-row">
-          <a class="btn btn-macaron-sky" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.7/qingli-campus-gdsty-v1.2.7.apk" download>
-            🤖 下载广生态安卓版 v1.2.7
+          <a class="btn btn-macaron-sky" href="https://qinglixianyuan.pages.dev/downloads/qingli-campus-gdsty-v1.2.8.apk" download onclick="onDownloadAndroid()">
+            🚀 极速下载安卓版 v1.2.8 (~16MB)
           </a>
           <a class="btn btn-macaron-pink" href="./app.html">
             🍎 打开苹果网页版
           </a>
+          <button class="btn btn-sm btn-macaron-outline" type="button" onclick="openInstallSafetyModal()">
+            🛡️ 安装风险提示说明
+          </button>
           <button class="btn btn-sm btn-macaron-outline" type="button" onclick="openHomePwaModal()">
-            📲 怎么添加到桌面？
+            📲 苹果加桌步骤
           </button>
         </div>
       </div>
@@ -130,9 +134,21 @@
           <li>📸 内置免费视觉 AI 识图，教务截图直接转成整洁周课表</li>
           <li>🎨 弹性滑屏切卡、2×2 璃小猫桌宠与全新马卡龙开屏动画</li>
         </ul>
-        <a class="btn btn-macaron-sky full-w" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.7/qingli-campus-gdsty-v1.2.7.apk" download>
-          下载广生态专供版 APK (v1.2.7)
+        <a class="btn btn-macaron-sky full-w" href="https://qinglixianyuan.pages.dev/downloads/qingli-campus-gdsty-v1.2.8.apk" download onclick="onDownloadAndroid()">
+          🚀 极速主线下载 v1.2.8 (约 16MB · Cloudflare 加速)
         </a>
+        <div class="dl-route-row">
+          <a class="dl-alt-btn" href="https://qingli-vision-proxy.kill2024kkiio-58b.workers.dev/download/v1.2.8/qingli-campus-gdsty-v1.2.8.apk" download onclick="onDownloadAndroid()">☁️ 备用云节点加速</a>
+          <a class="dl-alt-btn" href="https://ghfast.top/https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.8/qingli-campus-gdsty-v1.2.8.apk" download onclick="onDownloadAndroid()">⚡ 国内镜像代理</a>
+          <a class="dl-alt-btn" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.8/qingli-campus-gdsty-v1.2.8.apk" download onclick="onDownloadAndroid()">📦 GitHub 原链</a>
+        </div>
+        <div class="safety-box">
+          <div class="safety-box-head">
+            <b>⚠️ 提示「风险应用 / 无法识别应用备案」怎么办？</b>
+            <button type="button" class="safety-link-btn" onclick="openInstallSafetyModal()">完整说明 ›</button>
+          </div>
+          个人免费工具暂未上架商用应用商店，系统会自动弹出风险/未备案提示。软件纯本地无广告不采集教务密码，按提示点击「继续安装 / 信任」即可（华为/荣耀需先暂关纯净模式）。
+        </div>
       </article>
 
       <article class="card macaron-card card-pink tilt-card">
@@ -261,6 +277,7 @@
       </div>
       <div>
         广生态工程职业学院同学的轻巧课表工具 · 纯本地无广告 ·
+        <a href="./legal.html#install-safety">安装风险提示说明</a> ·
         <a href="./legal.html#privacy">隐私政策</a> ·
         <a href="./legal.html#disclaimer">免责声明</a> ·
         <a href="./app.html">苹果桌面版</a>
@@ -307,6 +324,29 @@
       <div class="btn-split" style="margin-top:16px;">
         <a class="btn btn-macaron-pink" href="./app.html">立即打开苹果网页版 →</a>
         <button class="btn btn-macaron-outline" type="button" onclick="closeHomePwaModal()">我知道啦</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Android Install Safety / Unverified Filing Modal -->
+  <div id="install-safety-modal" class="home-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="install-safety-title" onclick="if(event.target===this) closeInstallSafetyModal()">
+    <div class="home-modal-sheet">
+      <div class="home-modal-head">
+        <img src="./assets/icon-campus.png?v=3" alt="清璃校园安全说明" />
+        <div>
+          <span class="chip chip-sky">已开始下载 · 安装放行指引</span>
+          <h3 id="install-safety-title">关于「风险应用 / 无法识别应用备案」说明</h3>
+        </div>
+        <button class="close-x" type="button" onclick="closeInstallSafetyModal()" aria-label="关闭">✕</button>
+      </div>
+      <div style="font-size:13px;line-height:1.72;color:#334155;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:16px;padding:12px 14px;">
+        <p style="margin:0 0 8px;"><b>「清璃校园」</b>是个人开发的免费校园工具，因国内商业应用商店个人上架与软著备案流程繁琐，暂未上架各大应用商店，因此国产手机系统在安装时会自动弹出“风险应用 / 未知来源 / 无法识别应用备案情况”提示。</p>
+        <p style="margin:0 0 8px;">软件本身<b>永久免费、无广告、无需注册开发者账号、核心功能离线运行、课表与个人数据全存本机</b>；内置广生态教务直连窗口仅在你手机本地直接访问学校官方页面，绝不经由第三方服务器收集或上传你的账号密码（仅在你主动使用 AI 截图识图、同学口令分享、城市天气或检查更新时按需 HTTPS 联网）。</p>
+        <p style="margin:0;color:#B45309;font-weight:700;">👉 放心按系统提示勾选「了解风险并继续安装 / 信任此来源」即可（华为 / 荣耀如无法安装，可先在「设置 → 系统和更新 → 纯净模式」中暂关纯净模式）。</p>
+      </div>
+      <div class="btn-split" style="margin-top:14px;">
+        <a class="btn btn-macaron-outline" href="./legal.html#install-safety">查看详细法务与隐私说明</a>
+        <button class="btn btn-macaron-sky" type="button" onclick="closeInstallSafetyModal()">我知道了</button>
       </div>
     </div>
   </div>
@@ -359,6 +399,17 @@
     function closeHomePwaModal() {
       const m = document.getElementById('home-pwa-modal');
       if (m) m.classList.remove('open');
+    }
+    function openInstallSafetyModal() {
+      const m = document.getElementById('install-safety-modal');
+      if (m) m.classList.add('open');
+    }
+    function closeInstallSafetyModal() {
+      const m = document.getElementById('install-safety-modal');
+      if (m) m.classList.remove('open');
+    }
+    function onDownloadAndroid() {
+      setTimeout(openInstallSafetyModal, 180);
     }
   </script>
   <script src="./games.js?v=1"></script>

@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>清璃课表 · 苹果 iOS 与网页版</title>
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div id="apple-splash" onclick="dismissAppleSplash()" role="button" aria-label="跳过开屏动画">
@@ -50,6 +50,7 @@
         </div>
       </a>
       <div class="nav-actions" style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+        <a id="btn-back-home" class="btn btn-outline btn-sm" style="white-space:nowrap;text-decoration:none;" href="./index.html">🏠 官网</a>
         <button id="btn-add-home" class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="openAddHomeModal()">📲 加桌</button>
         <button class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="openImportCenter()">导入</button>
         <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openCourseModal()">+ 加课</button>
@@ -200,6 +201,9 @@
 
     <!-- Tab 4: 我的 -->
     <section id="tab-me" style="display:none;">
+      <a class="glass list-row" href="./index.html" style="margin-bottom:12px;text-decoration:none;color:inherit;border:1px solid rgba(56,189,248,0.32);">
+        <div><strong>🏠 返回清璃校园官方网站</strong><div class="muted" style="font-size:12px;">下载安卓瘦身版 · 玩钓鱼种菜小游戏 · 请开发者喝咖啡</div></div><span>›</span>
+      </a>
       <h3 style="font-size:14px;margin:4px 0 8px;">课表导入与跨端同步</h3>
       <div style="display:grid;gap:8px;margin-bottom:14px;">
         <div class="glass list-row" onclick="openImportCenter()"><div><strong>📸 AI 课表截图识图（免配置）</strong><div class="muted" style="font-size:12px;">自动优先云端视觉大模型 + 豆包/Kimi 粘贴识图</div></div><span>›</span></div>
