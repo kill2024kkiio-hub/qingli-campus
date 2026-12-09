@@ -373,8 +373,10 @@ function renderWeek() {
       const cancelled = state.changes.includes(changeKey);
       const hasNote = Boolean(state.notes[c.id]);
 
-      bodyHtml += `<div class="course-block ${cancelled ? 'cancelled' : ''}"
-        style="grid-column:${s.dayOfWeek + 1};grid-row:${sp} / ${ep + 1};background:${bg};color:${fg};z-index:3;"
+      const diagIdx = Math.min(9, (s.dayOfWeek - 1) + Math.floor((sp - 1) / 2));
+
+      bodyHtml += `<div class="course-block app-stagger-item ${cancelled ? 'cancelled' : ''}"
+        style="grid-column:${s.dayOfWeek + 1};grid-row:${sp} / ${ep + 1};background:${bg};color:${fg};z-index:3;--stagger-i:${diagIdx};"
         onclick="openCourseDetail('${c.id}','${s.id}')">
         <div class="course-title">${escapeHtml(c.name)}${hasNote ? ' 📝' : ''}</div>
         ${s.location ? `<div class="course-loc-pill">@${escapeHtml(s.location)}</div>` : ''}
@@ -1562,6 +1564,18 @@ function handleNextCardClick() {
   else switchTab('today');
 }
 
+function applyTabStagger(sec) {
+  if (!sec) return;
+  const targets = sec.querySelectorAll('.card, .tool-item, .list-row, .next-card, .course-block');
+  targets.forEach((el, idx) => {
+    const customIdx = el.classList.contains('course-block') ? el.style.getPropertyValue('--stagger-i') : '';
+    el.style.setProperty('--stagger-i', customIdx || String(Math.min(idx, 10)));
+    el.classList.remove('app-stagger-item');
+  });
+  void sec.offsetWidth;
+  targets.forEach((el) => el.classList.add('app-stagger-item'));
+}
+
 // ---------------- Navigation & Modals ----------------
 function switchTab(tab) {
   ['week', 'today', 'tools', 'me'].forEach((t) => {
@@ -1572,6 +1586,7 @@ function switchTab(tab) {
       sec.classList.remove('tab-enter');
       void sec.offsetWidth;
       sec.classList.add('tab-enter');
+      applyTabStagger(sec);
     }
     document.getElementById('btn-tab-' + t).classList.toggle('active', active);
   });

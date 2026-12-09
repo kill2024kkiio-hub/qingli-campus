@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qingli-campus-v1.2.11';
+const CACHE_NAME = 'qingli-campus-v1.2.13';
 const ASSETS = [
   './',
   './index.html',

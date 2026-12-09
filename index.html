@@ -9,9 +9,18 @@
   <link rel="icon" type="image/png" href="./assets/icon-campus.png?v=3" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body class="home-macaron aurora-live">
+  <div id="scroll-progress-bar" aria-hidden="true"></div>
+  <nav id="story-rail" class="story-rail" aria-label="页面章节导航">
+    <a class="rail-dot active" href="#top-hero" data-rail="top-hero"><span>序章 · 认识清璃</span></a>
+    <a class="rail-dot" href="#storytelling" data-rail="storytelling"><span>故事 · 四幕蜕变</span></a>
+    <a class="rail-dot" href="#downloads" data-rail="downloads"><span>下载 · 双端体验</span></a>
+    <a class="rail-dot" href="#arcade" data-rail="arcade"><span>小院 · 钓鱼种菜</span></a>
+    <a class="rail-dot" href="#why-qingli" data-rail="why-qingli"><span>口碑 · 核心亮点</span></a>
+    <a class="rail-dot" href="#donate" data-rail="donate"><span>咖啡 · 赞赏支持</span></a>
+  </nav>
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
   <div class="sky-deco" aria-hidden="true">
     <span class="cloud-blob c1"></span>
@@ -38,7 +47,7 @@
       </div>
     </nav>
 
-    <section class="hero-macaron reveal-up in-view">
+    <section id="top-hero" class="hero-macaron reveal-up in-view">
       <div class="hero-copy">
         <span class="macaron-pill-badge">✨ 广东生态工程职业学院 · 纯本地零广告 · 免费短网址：<a href="https://qinglixianyuan.pages.dev/" style="color:#0284C7;text-decoration:none;font-weight:800;">qinglixianyuan.pages.dev</a></span>
         <h1 class="home-h1">把每周早八与教室，<br /><span class="grad-txt">装进软萌口袋里</span> 🐼</h1>
@@ -63,7 +72,7 @@
       </div>
 
       <div class="mascot-stage">
-        <div class="float-chip fc1">⏰ 下一节 · 08:30 教学楼103</div>
+        <div class="float-chip fc1">⏰ 下一节 · 08:30 教三-201</div>
         <div class="float-chip fc2">📸 截图 3 秒 AI 识图</div>
         <div class="mascot-speech" id="mascot-speech">早八也要元气满满哦！点我打个招呼 ✨</div>
         <button class="mascot-plush-btn" id="mascot-plush-btn" type="button" onclick="pokeMascot()" aria-label="点击清璃小熊猫打招呼">
@@ -72,6 +81,151 @@
           <img src="./assets/icon-campus.png?v=3" alt="清璃校园二创熊猫图标" />
         </button>
         <div class="mascot-hint">👆 戳戳软萌小熊猫试试看 · 轻点背景会冒星星哦</div>
+      </div>
+    </section>
+
+    <!-- Sticky Scroll Storytelling Section (4 Narrative Chapters) -->
+    <section id="storytelling" class="story-section reveal-up">
+      <div class="section-head story-head">
+        <span class="chip chip-pink">✨ 随滚动自动演进 · 4 幕真实蜕变</span>
+        <h2>往下滑，看清璃如何<span class="grad-txt">重构你的早八校园周</span> 📖</h2>
+        <p class="home-muted">右边手机屏幕随阅读章节实时同步演示（也可轻点任意剧情卡片切换聚焦）</p>
+      </div>
+
+      <div class="story-layout">
+        <div class="story-steps">
+          <article class="story-step active" data-step="0" onclick="activateStoryStep(0, true)">
+            <div class="story-step-badge">01 / 04 · 早八破局</div>
+            <h3>再也不用翻半天相册找糊掉的截图</h3>
+            <p>早八踩点最怕翻不到教室或教学楼名被切半。清璃首屏与桌面卡直接高亮当前和下节课，省下每天早上的焦虑找课时间。</p>
+            <div class="story-step-tags">
+              <span>告别截糊课表</span>
+              <span>下一节一眼定位</span>
+            </div>
+          </article>
+
+          <article class="story-step" data-step="1" onclick="activateStoryStep(1, true)">
+            <div class="story-step-badge badge-sky">02 / 04 · 3 秒录课</div>
+            <h3>广生态直连抓课 × 免费视觉 AI 拆表</h3>
+            <p>安卓端直接在本机浏览器直连 AIC / JW 教务提取（绝不收集账号密码）；也可随时拍照或截屏，内置免费 AI 3 秒校准全周课节与教室号。</p>
+            <div class="story-step-tags">
+              <span>本机零密码收集</span>
+              <span>14 节作息精准对齐</span>
+            </div>
+          </article>
+
+          <article class="story-step" data-step="2" onclick="activateStoryStep(2, true)">
+            <div class="story-step-badge badge-pink">03 / 04 · 苹果加桌 × 喝水陪伴</div>
+            <h3>Safari 免签上桌面 &amp; 璃小猫波浪水杯</h3>
+            <p>iPhone 在 Safari 点一下「添加到主屏幕」即拥有 180px 熊猫图标；软件内新版斜摇波浪水杯按 5 种饮品系数折算，每天元气补水。</p>
+            <div class="story-step-tags">
+              <span>180px 原生图标</span>
+              <span>实时液面与桌宠联动</span>
+            </div>
+          </article>
+
+          <article class="story-step" data-step="3" onclick="activateStoryStep(3, true)">
+            <div class="story-step-badge badge-mint">04 / 04 · 瘦身 65% + 在线摸鱼</div>
+            <h3>包体只剩 16.7MB · 下课还能官网钓鱼种菜</h3>
+            <p>安卓 v1.2.8 极限瘦身 65%，Cloudflare 多节点加速直下；零广告纯本地存储，滑到底下小院还能随时开一局生态湖钓鱼与阳台种菜！</p>
+            <div class="story-step-tags">
+              <span>安装包 16.7MB (-65%)</span>
+              <span>永久免费 · 零广告</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="story-sticky-col">
+          <div class="story-phone-shell" id="story-phone-shell">
+            <div class="story-phone-bar">
+              <span class="story-live-dot"></span>
+              <span id="story-stage-label">第 01 / 04 幕 · 早八破局</span>
+              <span class="story-pill-mini">示例演示</span>
+            </div>
+
+            <div class="story-viewport">
+              <!-- Slide 0 -->
+              <div class="story-screen-slide active" data-slide="0">
+                <div class="ss-pain-card">
+                  <div class="ss-pain-bad">😵‍💫 从前：相册翻 3 分钟 · 教室被裁半</div>
+                  <div class="ss-arrow">↓ 3 秒切换清璃视图</div>
+                  <div class="ss-now-card">
+                    <div class="ss-now-tag">⏰ 下一节 · 即将开始</div>
+                    <div class="ss-now-title">高等数学（示例）</div>
+                    <div class="ss-now-meta">📍 教三-201 · 08:30 - 09:55</div>
+                    <div class="ss-now-prog"><i></i></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Slide 1 -->
+              <div class="story-screen-slide" data-slide="1">
+                <div class="ss-grid-demo">
+                  <div class="ss-mini-head">
+                    <b>📅 第 1 周 · 示例课表</b>
+                    <span>🤖 AI 已校准</span>
+                  </div>
+                  <div class="ss-grid-cells">
+                    <div class="ss-c c-sky"><b>高等数学 (示例)</b><small>@教三-201</small></div>
+                    <div class="ss-c c-pink"><b>大学英语 (示例)</b><small>@外语楼-405</small></div>
+                    <div class="ss-c c-mint"><b>线性代数 (示例)</b><small>@教一-108</small></div>
+                    <div class="ss-c c-lav"><b>程序设计 (示例)</b><small>@实验楼-B302</small></div>
+                  </div>
+                  <div class="ss-shield-note">🛡️ 本机直连广生态 AIC/JW · 绝不收集账号密码</div>
+                </div>
+              </div>
+
+              <!-- Slide 2 -->
+              <div class="story-screen-slide" data-slide="2">
+                <div class="ss-cup-demo">
+                  <div class="ss-ios-chip">🍎 iPhone Safari → 添加到主屏幕</div>
+                  <div class="ss-cup-row">
+                    <svg class="ss-cup-svg" viewBox="0 0 110 130" aria-hidden="true">
+                      <defs><clipPath id="storyCupClip"><path d="M18,12 L92,12 L83,114 Q81,122 73,122 L37,122 Q29,122 27,114 Z"/></clipPath></defs>
+                      <path d="M18,12 L92,12 L83,114 Q81,122 73,122 L37,122 Q29,122 27,114 Z" fill="rgba(186,230,253,0.22)" stroke="#38BDF8" stroke-width="3"/>
+                      <g clip-path="url(#storyCupClip)">
+                        <path class="story-wave-anim" d="M-40,48 Q-15,40 10,48 T60,48 T110,48 T160,48 L160,130 L-40,130 Z" fill="#0EA5E9" opacity="0.88"/>
+                      </g>
+                      <text x="55" y="78" text-anchor="middle" font-size="22" font-weight="900" fill="#FFFFFF" stroke="#0F172A" stroke-width="4" paint-order="stroke">68%</text>
+                    </svg>
+                    <div class="ss-drinks-mini">
+                      <span>💧 白开水 100%</span>
+                      <span>🍋 柠檬水 105%</span>
+                      <span>🍵 清茶 90%</span>
+                      <span>☕ 冰美式 75%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Slide 3 -->
+              <div class="story-screen-slide" data-slide="3">
+                <div class="ss-finale-demo">
+                  <div class="ss-slim-card">
+                    <div class="ss-slim-nums">
+                      <del>47.6 MB</del>
+                      <span>→</span>
+                      <strong><em class="count-up" data-target="16.7" data-decimals="1">16.7</em> MB</strong>
+                    </div>
+                    <div class="ss-slim-bar"><i></i></div>
+                    <small>APK 体积瘦身 <b class="count-up" data-target="65" data-decimals="0">65</b>% · 纯本地零广告</small>
+                  </div>
+                  <div class="ss-arcade-mini">
+                    <div><span>🎣</span><b>生态湖钓鱼</b><small>传说锦鲤 +128</small></div>
+                    <div><span>🥬</span><b>阳台种草莓</b><small>浇水秒成熟</small></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="story-dots-bar" aria-label="分镜进度">
+              <button type="button" class="story-dot-btn active" onclick="activateStoryStep(0, true)" aria-label="第1幕"></button>
+              <button type="button" class="story-dot-btn" onclick="activateStoryStep(1, true)" aria-label="第2幕"></button>
+              <button type="button" class="story-dot-btn" onclick="activateStoryStep(2, true)" aria-label="第3幕"></button>
+              <button type="button" class="story-dot-btn" onclick="activateStoryStep(3, true)" aria-label="第4幕"></button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -117,8 +271,8 @@
       </div>
     </section>
 
-    <section id="downloads" class="grid-2 home-cards reveal-up">
-      <article class="card macaron-card card-sky tilt-card">
+    <section id="downloads" class="grid-2 home-cards reveal-up" data-stagger-group>
+      <article class="card macaron-card card-sky tilt-card stagger-item">
         <div class="card-head-row">
           <img class="mini-app-icon" src="./assets/icon-campus.png?v=3" alt="广生态安卓专供版图标" />
           <div>
@@ -151,7 +305,7 @@
         </div>
       </article>
 
-      <article class="card macaron-card card-pink tilt-card">
+      <article class="card macaron-card card-pink tilt-card stagger-item">
         <div class="card-head-row">
           <img class="mini-app-icon apple-squircle" src="./assets/apple-touch-icon.png?v=3" alt="苹果桌面版图标" />
           <div>
@@ -185,9 +339,9 @@
       </div>
     </section>
 
-    <section id="arcade-grid" class="grid-2 arcade-grid reveal-up">
+    <section id="arcade-grid" class="grid-2 arcade-grid reveal-up" data-stagger-group>
       <!-- Game 1: Fishing -->
-      <article id="game-slot-fish" class="card macaron-card game-card tilt-card">
+      <article id="game-slot-fish" class="card macaron-card game-card tilt-card stagger-item">
         <div class="game-top-bar">
           <div>
             <span class="chip chip-sky">独立积分 · 休闲垂钓</span>
@@ -205,7 +359,7 @@
       </article>
 
       <!-- Game 2: Farming -->
-      <article id="game-slot-farm" class="card macaron-card game-card farm-card tilt-card">
+      <article id="game-slot-farm" class="card macaron-card game-card farm-card tilt-card stagger-item">
         <div class="game-top-bar">
           <div>
             <span class="chip chip-pink">独立积分 · 阳台农田</span>
@@ -222,28 +376,28 @@
       </article>
     </section>
 
-    <section class="section-head reveal-up">
+    <section id="why-qingli" class="section-head reveal-up">
       <h2>为什么大家都喜欢用清璃？🌈</h2>
       <p class="home-muted">把烦人的查课表，变成每天打开都很开心的小仪式</p>
     </section>
 
-    <section class="grid-4 home-bento reveal-up">
-      <div class="card macaron-mini tilt-card">
+    <section class="grid-4 home-bento reveal-up" data-stagger-group>
+      <div class="card macaron-mini tilt-card stagger-item">
         <div class="mini-ico">📸</div>
         <h4>截图 3 秒变课表</h4>
         <p class="home-muted">内置免费视觉 AI 引擎，自动校准节次与广生态教学楼教室，告别手动一个个填。</p>
       </div>
-      <div class="card macaron-mini tilt-card">
+      <div class="card macaron-mini tilt-card stagger-item">
         <div class="mini-ico">⏰</div>
         <h4>下节课一眼就看到</h4>
         <p class="home-muted">苹果版顶部置顶实时倒计时卡片，安卓支持桌面小组件，赶课踩点再也不翻相册。</p>
       </div>
-      <div class="card macaron-mini tilt-card">
+      <div class="card macaron-mini tilt-card stagger-item">
         <div class="mini-ico">💧</div>
         <h4>波浪水杯元气打卡</h4>
         <p class="home-muted">清水、柠檬水、热茶、咖啡多饮品系数换算，动态液面伴你和璃小猫天天补水。</p>
       </div>
-      <div class="card macaron-mini tilt-card">
+      <div class="card macaron-mini tilt-card stagger-item">
         <div class="mini-ico">🔒</div>
         <h4>纯本地存储 · 零广告</h4>
         <p class="home-muted">无需注册登录，不上传个人课表隐私，免费无弹出广告，开源项目欢迎同学们一起变更好。</p>
@@ -256,13 +410,13 @@
       <p class="home-muted">清璃校园完全免费、纯本地零广告维护。如果这个小工具帮到过你，欢迎请开发者喝杯冰美式呀（金额随意）💙</p>
     </section>
 
-    <section class="grid-2 donate-grid reveal-up">
-      <div class="card macaron-card donate-card tilt-card" onclick="openQrLightbox('./assets/donate_alipay.jpg?v=1', '支付宝扫码 · 请喝咖啡 💙')">
+    <section class="grid-2 donate-grid reveal-up" data-stagger-group>
+      <div class="card macaron-card donate-card tilt-card stagger-item" onclick="openQrLightbox('./assets/donate_alipay.jpg?v=1', '支付宝扫码 · 请喝咖啡 💙')">
         <div class="donate-badge ali">支付宝 Alipay</div>
         <img class="donate-qr-img" src="./assets/donate_alipay.jpg?v=1" alt="支付宝打赏请喝咖啡二维码" />
         <div class="donate-tip">点击二维码可放大保存 / 长按识别</div>
       </div>
-      <div class="card macaron-card donate-card tilt-card" onclick="openQrLightbox('./assets/donate_wechat.jpg?v=1', '微信支付扫码 · 请喝咖啡 💚')">
+      <div class="card macaron-card donate-card tilt-card stagger-item" onclick="openQrLightbox('./assets/donate_wechat.jpg?v=1', '微信支付扫码 · 请喝咖啡 💚')">
         <div class="donate-badge wx">微信支付 WeChat Pay</div>
         <img class="donate-qr-img" src="./assets/donate_wechat.jpg?v=1" alt="微信支付打赏请喝咖啡二维码" />
         <div class="donate-tip">点击二维码可放大保存 / 长按识别</div>
@@ -412,6 +566,6 @@
       setTimeout(openInstallSafetyModal, 180);
     }
   </script>
-  <script src="./games.js?v=1"></script>
+  <script src="./games.js?v=3"></script>
 </body>
 </html>

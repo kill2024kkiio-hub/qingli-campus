@@ -4,13 +4,18 @@
 (function initAmbientCanvas() {
   const canvas = document.getElementById('bg-canvas');
   if (!canvas) return;
-  const ctx = canvas.getContext('2d');
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion) {
+    canvas.style.display = 'none';
+    return;
+  }
+  const ctx = canvas.getContext('2d', { alpha: true });
   let w = 0, h = 0, dpr = 1;
   const particles = [];
   const bursts = [];
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     w = window.innerWidth;
     h = window.innerHeight;
     canvas.width = Math.round(w * dpr);
@@ -20,28 +25,36 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   resize();
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', resize, { passive: true });
 
-  const count = Math.min(34, Math.max(18, Math.floor(window.innerWidth / 42)));
+  const count = Math.min(18, Math.max(9, Math.floor(window.innerWidth / 64)));
   for (let i = 0; i < count; i++) {
     particles.push({
       kind: i % 3 === 0 ? 'petal' : (i % 3 === 1 ? 'bubble' : 'spark'),
       x: Math.random() * w,
       y: Math.random() * h,
-      r: 5 + Math.random() * 11,
-      vx: (Math.random() - 0.5) * 0.45,
-      vy: i % 3 === 0 ? (0.45 + Math.random() * 0.65) : -(0.28 + Math.random() * 0.45),
+      r: 5 + Math.random() * 10,
+      vx: (Math.random() - 0.5) * 0.65,
+      vy: i % 3 === 0 ? (0.65 + Math.random() * 0.8) : -(0.45 + Math.random() * 0.6),
       rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.025,
-      alpha: 0.28 + Math.random() * 0.42
+      vrot: (Math.random() - 0.5) * 0.035,
+      alpha: 0.28 + Math.random() * 0.36
     });
   }
+
+  let isScrolling = false;
+  let scrollIdleTimer = null;
+  window.addEventListener('scroll', () => {
+    isScrolling = true;
+    clearTimeout(scrollIdleTimer);
+    scrollIdleTimer = setTimeout(() => { isScrolling = false; }, 140);
+  }, { passive: true });
 
   function spawnBurst(x, y, amount = 9) {
     const palette = ['#38BDF8', '#F472B6', '#FBBF24', '#34D399'];
     for (let i = 0; i < amount; i++) {
       const ang = (Math.PI * 2 * i) / amount + Math.random() * 0.5;
-      const spd = 1.2 + Math.random() * 2.6;
+      const spd = 1.6 + Math.random() * 2.8;
       bursts.push({
         x, y,
         vx: Math.cos(ang) * spd,
@@ -54,23 +67,6 @@
   }
 
   window.spawnHomeSparkle = spawnBurst;
-
-  let lastTrailAt = 0;
-  window.addEventListener('pointermove', (e) => {
-    const now = performance.now();
-    if (now - lastTrailAt > 85) {
-      lastTrailAt = now;
-      bursts.push({
-        x: e.clientX,
-        y: e.clientY,
-        vx: (Math.random() - 0.5) * 0.6,
-        vy: -0.6 - Math.random() * 0.6,
-        r: 2.5 + Math.random() * 2,
-        life: 0.72,
-        color: Math.random() > 0.5 ? '#7DD3FC' : '#F9A8D4'
-      });
-    }
-  }, { passive: true });
 
   window.addEventListener('pointerdown', (e) => {
     if (e.target.closest && e.target.closest('button, a, canvas.pond-canvas')) return;
@@ -91,10 +87,17 @@
     ctx.restore();
   }
 
-  function tick() {
+  let lastDrawAt = 0;
+  function tick(now) {
+    requestAnimationFrame(tick);
+    if (document.hidden || isScrolling) return;
+    const minInterval = bursts.length ? 16 : 34; // ~30fps idle, 60fps on sparkle bursts
+    if (now - lastDrawAt < minInterval) return;
+    lastDrawAt = now;
+
     ctx.clearRect(0, 0, w, h);
     for (const p of particles) {
-      p.x += p.vx + Math.sin(p.y * 0.01) * 0.18;
+      p.x += p.vx + Math.sin(p.y * 0.01) * 0.16;
       p.y += p.vy;
       p.rot += p.vrot;
       if (p.y > h + 24) { p.y = -20; p.x = Math.random() * w; }
@@ -105,24 +108,20 @@
       if (p.kind === 'petal') {
         drawPetal(p);
       } else if (p.kind === 'bubble') {
-        ctx.save();
-        ctx.globalAlpha = p.alpha * 0.75;
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-        ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+        ctx.globalAlpha = p.alpha * 0.72;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.34)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.restore();
       } else {
-        ctx.save();
         ctx.globalAlpha = p.alpha * (0.55 + 0.45 * Math.sin(p.rot * 2));
         ctx.fillStyle = '#FDE047';
         ctx.beginPath();
         ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
     }
 
@@ -130,26 +129,70 @@
       const b = bursts[i];
       b.x += b.vx;
       b.y += b.vy;
-      b.vy += 0.04;
-      b.life -= 0.025;
+      b.vy += 0.05;
+      b.life -= 0.032;
       if (b.life <= 0) {
         bursts.splice(i, 1);
         continue;
       }
-      ctx.save();
       ctx.globalAlpha = b.life;
       ctx.fillStyle = b.color;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r * b.life, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     }
-    requestAnimationFrame(tick);
+    ctx.globalAlpha = 1;
   }
   requestAnimationFrame(tick);
 })();
 
-// ---------------- 2. 3D 卡片微倾、滚动入场与动态切卡 ----------------
+// ---------------- 2. 3D 卡片微倾、滚动叙事、错峰显现与动态切卡 ----------------
+const STORY_STEP_LABELS = [
+  '第 01 / 04 幕 · 早八破局',
+  '第 02 / 04 幕 · 3 秒录课',
+  '第 03 / 04 幕 · 苹果加桌 × 喝水',
+  '第 04 / 04 幕 · 瘦身 65% + 摸鱼'
+];
+
+function animateCountUp(el) {
+  if (!el || el.dataset.counted === '1') return;
+  el.dataset.counted = '1';
+  const target = parseFloat(el.dataset.target || '0');
+  const dec = parseInt(el.dataset.decimals || '0', 10);
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = target.toFixed(dec);
+    return;
+  }
+  const t0 = performance.now();
+  const dur = 680;
+  function step(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = (target * eased).toFixed(dec);
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+window.activateStoryStep = function activateStoryStep(idx, scrollIntoCard = false) {
+  const steps = document.querySelectorAll('.story-step');
+  const slides = document.querySelectorAll('.story-screen-slide');
+  const dots = document.querySelectorAll('.story-dot-btn');
+  const lbl = document.getElementById('story-stage-label');
+  if (!steps.length) return;
+  const safeIdx = Math.max(0, Math.min(steps.length - 1, idx));
+  steps.forEach((s, i) => s.classList.toggle('active', i === safeIdx));
+  slides.forEach((sl, i) => sl.classList.toggle('active', i === safeIdx));
+  dots.forEach((d, i) => d.classList.toggle('active', i === safeIdx));
+  if (lbl && STORY_STEP_LABELS[safeIdx]) lbl.textContent = STORY_STEP_LABELS[safeIdx];
+  if (slides[safeIdx]) {
+    slides[safeIdx].querySelectorAll('.count-up').forEach(animateCountUp);
+  }
+  if (scrollIntoCard && steps[safeIdx] && window.innerWidth > 900) {
+    steps[safeIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+};
+
 (function initInteractiveCards() {
   document.querySelectorAll('.tilt-card').forEach((card) => {
     card.addEventListener('pointermove', (e) => {
@@ -168,19 +211,101 @@
     });
   });
 
+  // Assign staggered index CSS variables for child cascades
+  document.querySelectorAll('[data-stagger-group]').forEach((grp) => {
+    grp.querySelectorAll('.stagger-item').forEach((item, idx) => {
+      item.style.setProperty('--stagger-i', String(Math.min(idx, 10)));
+    });
+  });
+
   if ('IntersectionObserver' in window) {
     const obs = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
         if (en.isIntersecting) {
           en.target.classList.add('in-view');
+          en.target.querySelectorAll('.stagger-item').forEach((item) => item.classList.add('in-view'));
+          en.target.querySelectorAll('.count-up').forEach(animateCountUp);
           obs.unobserve(en.target);
         }
       });
     }, { threshold: 0.08 });
-    document.querySelectorAll('.reveal-up').forEach((el) => obs.observe(el));
+    document.querySelectorAll('.reveal-up, [data-stagger-group]').forEach((el) => obs.observe(el));
   } else {
-    document.querySelectorAll('.reveal-up').forEach((el) => el.classList.add('in-view'));
+    document.querySelectorAll('.reveal-up, .stagger-item').forEach((el) => el.classList.add('in-view'));
   }
+
+  // Scroll Progress Bar + Zero-Reflow Cached Storytelling & Rail Choreography
+  const progressBar = document.getElementById('scroll-progress-bar');
+  const storySteps = Array.from(document.querySelectorAll('.story-step'));
+  const railDots = Array.from(document.querySelectorAll('.rail-dot'));
+  const railSections = railDots.map((d) => document.getElementById(d.dataset.rail)).filter(Boolean);
+  let stepCenters = [];
+  let railTops = [];
+  let maxScrollCache = 1;
+  let activeStoryIdx = 0;
+  let activeRailId = railSections[0] ? railSections[0].id : '';
+  let scrollTicking = false;
+
+  function recomputeLayoutCache() {
+    const sy = window.scrollY;
+    maxScrollCache = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    stepCenters = storySteps.map((s) => {
+      const r = s.getBoundingClientRect();
+      return r.top + sy + r.height / 2;
+    });
+    railTops = railSections.map((sec) => ({
+      id: sec.id,
+      top: sec.getBoundingClientRect().top + sy
+    }));
+  }
+  window.__recomputeScrollCache = recomputeLayoutCache;
+
+  function onScrollChoreography() {
+    scrollTicking = false;
+    const sy = window.scrollY;
+    const ratio = Math.min(1, Math.max(0, sy / maxScrollCache));
+    if (progressBar) progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+
+    if (stepCenters.length) {
+      const probeY = sy + window.innerHeight * 0.44;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < stepCenters.length; i++) {
+        const d = Math.abs(stepCenters[i] - probeY);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx !== activeStoryIdx) {
+        activeStoryIdx = bestIdx;
+        window.activateStoryStep(bestIdx, false);
+      }
+    }
+
+    if (railTops.length) {
+      const probeTop = sy + window.innerHeight * 0.36;
+      let curId = railTops[0].id;
+      for (let i = 0; i < railTops.length; i++) {
+        if (railTops[i].top <= probeTop) curId = railTops[i].id;
+      }
+      if (curId !== activeRailId) {
+        activeRailId = curId;
+        railDots.forEach((d) => d.classList.toggle('active', d.dataset.rail === curId));
+      }
+    }
+  }
+
+  recomputeLayoutCache();
+  window.addEventListener('load', () => { recomputeLayoutCache(); onScrollChoreography(); });
+  window.addEventListener('resize', () => { recomputeLayoutCache(); onScrollChoreography(); }, { passive: true });
+  window.addEventListener('scroll', () => {
+    if (!scrollTicking) {
+      scrollTicking = true;
+      requestAnimationFrame(onScrollChoreography);
+    }
+  }, { passive: true });
+  onScrollChoreography();
 })();
 
 // Animated Showcase Tab Switcher (slides smoothly with active pill indicator)
@@ -221,6 +346,7 @@ window.switchGameMode = function switchGameMode(mode) {
     fishCard.style.display = 'flex';
     farmCard.style.display = 'flex';
   }
+  if (window.__recomputeScrollCache) window.__recomputeScrollCache();
 };
 
 // ---------------- 3. 独立小游戏 A：🎣 校园摸鱼钓鱼 ----------------
@@ -343,14 +469,36 @@ window.handleFishAction = function handleFishAction() {
   const canvas = document.getElementById('pond-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
+  const pondGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  pondGrad.addColorStop(0, '#BAE6FD');
+  pondGrad.addColorStop(1, '#7DD3FC');
 
-  function frame() {
+  let pondVisible = true;
+  let lastPondAt = 0;
+  let rafId = 0;
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      pondVisible = entries[0] ? entries[0].isIntersecting : true;
+      if (pondVisible && !rafId) rafId = requestAnimationFrame(frame);
+    }, { threshold: 0.02 }).observe(canvas);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (pondVisible && !document.hidden && !rafId) rafId = requestAnimationFrame(frame);
+  });
+
+  function frame(now) {
+    rafId = 0;
+    if (!pondVisible || document.hidden) return;
+    rafId = requestAnimationFrame(frame);
+
+    const minStep = fishPhase === 'idle' && pondRipples.length === 0 ? 33 : 16;
+    if (now - lastPondAt < minStep) return;
+    lastPondAt = now;
+
     pondAnimTime += 0.04;
     const w = canvas.width, h = canvas.height;
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#BAE6FD');
-    grad.addColorStop(1, '#7DD3FC');
-    ctx.fillStyle = grad;
+    ctx.fillStyle = pondGrad;
     ctx.fillRect(0, 0, w, h);
 
     // Subtle sunlit water shimmer stripes
@@ -440,10 +588,9 @@ window.handleFishAction = function handleFishAction() {
       ctx.arc(bx, by, 6.5, 0, Math.PI);
       ctx.fill();
     }
-    requestAnimationFrame(frame);
   }
   renderFishStats();
-  requestAnimationFrame(frame);
+  rafId = requestAnimationFrame(frame);
 })();
 
 // ---------------- 4. 独立小游戏 B：🥬 开心阳台种菜 ----------------
@@ -554,7 +701,14 @@ function renderFarm() {
 if (document.getElementById('farm-plots')) {
   renderFarm();
   setInterval(() => {
-    if ((farmState.plots || []).some(Boolean)) renderFarm();
+    if (document.hidden) return;
+    const now = Date.now();
+    const hasGrowing = (farmState.plots || []).some((plot) => {
+      if (!plot) return false;
+      const seed = SEEDS.find((s) => s.id === plot.seedId) || SEEDS[0];
+      return ((now - plot.plantedAt) + (plot.boostMs || 0)) < seed.growSec * 1000 + 800;
+    });
+    if (hasGrowing) renderFarm();
   }, 500);
 }
 
