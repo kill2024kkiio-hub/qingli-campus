@@ -34,7 +34,7 @@ const LEGAL_TEXTS = {
   privacy: `清璃校园（Qingli Campus）官方隐私政策（更新：2026年12月9日）
 
 1. 纯本地存储与零后台收集：您的课表、笔记、备考、待办与壁纸设置全部仅存储在您的本机浏览器 localStorage 中，无开发者后端服务器收集、上传或共享个人数据。
-2. 教务系统导入安全机制：通过 Safari 一键提取书签或粘贴表格解析时，均在您本机设备当前浏览器会话完成，不会收集或保存教务账号密码。
+2. 零账号安全设计：苹果网页版无需登录任何学校教务账号，不收集、不读取、不存储任何校园账号密码；可通过截图 AI 识图、豆包/Kimi 粘贴或 QINGLI:// 口令安全同步课表。
 3. 截图识图：离线中文 OCR 在您浏览器内本地执行；当您使用 Cloudflare Worker 安全代理、自定义 HTTPS Vision AI 接口或「豆包/Kimi 粘贴识图」时，仅发送您主动选择的单张课表截图，不会持久化留存任何课表或身份数据。
 4. 免定位天气：不请求 GPS 精确权限，仅在同步城市天气时通过 HTTPS 查询当前网络归属城市与 Open-Meteo 天气。`,
   disclaimer: `清璃校园（Qingli Campus）官方免责声明
@@ -740,9 +740,8 @@ function toggleTodo(id) {
 }
 function removeTodo(id) { state.todos = state.todos.filter((x) => x.id !== id); saveState(); renderToday(); }
 
-// ---------------- Import Center (OCR + Vision AI + Edu Bookmarklet + HTML Paste) ----------------
-function openImportCenter(tab) {
-  switchImportTab(tab || 'ocr');
+// ---------------- Import Center (OCR + Vision AI + Prompt Paste) ----------------
+function openImportCenter() {
   const cfg = state.aiConfig || {};
   const proxyEl = document.getElementById('ai-proxy-url');
   const presetEl = document.getElementById('ai-preset');
@@ -752,13 +751,6 @@ function openImportCenter(tab) {
   document.getElementById('ai-model').value = cfg.model || 'glm-4v-flash';
   document.getElementById('ai-key').value = cfg.apiKey || '';
   openModal('modal-import');
-}
-
-function switchImportTab(tab) {
-  ['ocr', 'edu'].forEach((t) => {
-    document.getElementById('imp-panel-' + t).style.display = t === tab ? 'block' : 'none';
-    document.getElementById('imp-tab-' + t).classList.toggle('active', t === tab);
-  });
 }
 
 function handleOcrFilePicked(input) {
@@ -841,7 +833,7 @@ function renderImportDrafts(drafts, summaryText) {
   const list = document.getElementById('import-draft-list');
   if (!activeImportDrafts.length) {
     box.style.display = 'none';
-    showToast('未识别到课程，请尝试教务系统导入或高清截图');
+    showToast('未识别到课程，请尝试上传更清晰的课表截图或使用豆包/Kimi 粘贴识图');
     return;
   }
   box.style.display = 'block';
@@ -973,22 +965,6 @@ function parsePastedAiReply() {
   }
 }
 
-async function copyBookmarklet() {
-  const code = QingliImporters.buildSafariBookmarklet(window.location.href);
-  try {
-    await navigator.clipboard.writeText(code);
-    alert('已复制 Safari 一键提取书签代码！\n\n使用方法（只需配一次）：\n1. 在 Safari 任意收藏一个书签 → 编辑它 → 将网址替换为刚才复制的脚本；\n2. 打开学校教务系统的「我的课表」页面；\n3. 点开书签即自动提取课程并跳回清璃网页版！');
-  } catch (e) {
-    prompt('请长按全选复制下方书签代码：', code);
-  }
-}
-
-function parsePastedEdu() {
-  const raw = document.getElementById('edu-paste-input').value;
-  const res = QingliImporters.parseEduHtmlOrText(raw);
-  renderImportDrafts(res.courses, res.system ? `${res.system} · 共识别 ${res.courses.length} 条` : '');
-}
-
 function commitImportDrafts() {
   const picked = activeImportDrafts.filter((d) => d.selected !== false && d.name && d.name.trim());
   if (!picked.length) return showToast('请至少勾选一条课程');
@@ -1059,7 +1035,7 @@ async function handleHashImport() {
       const code = decodeURIComponent(hash.slice('#import='.length));
       const parsed = await QingliImporters.decodeShareCode(code);
       if (parsed && Array.isArray(parsed.courses)) {
-        openImportCenter('edu');
+        openImportCenter();
         const drafts = [];
         parsed.courses.forEach((c) => {
           (c.sessions || [c]).forEach((s) => drafts.push({
@@ -1074,7 +1050,7 @@ async function handleHashImport() {
       const rawB64 = hash.slice('#import_json='.length);
       const parsed = await QingliImporters.decodeShareCode('QINGLI_JSON://' + rawB64);
       if (parsed && Array.isArray(parsed.courses)) {
-        openImportCenter('edu');
+        openImportCenter();
         const drafts = parsed.courses.map((c) => ({
           selected: true, name: c.name, teacher: c.teacher || '', location: c.location || '',
           dayOfWeek: c.dayOfWeek || 1, startPeriod: c.startPeriod || 1, endPeriod: c.endPeriod || 2, weeks: c.weeks
