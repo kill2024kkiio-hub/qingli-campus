@@ -2,9 +2,11 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#eef5fc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#08111f" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-title" content="清璃课表" />
   <link rel="icon" type="image/png" href="./assets/icon-campus.png" />
   <link rel="apple-touch-icon" href="./assets/icon-campus.png" />
@@ -14,32 +16,33 @@
 </head>
 <body>
   <div class="container">
-    <header class="glass nav">
-      <a class="brand" href="./index.html">
+    <header class="glass nav app-header">
+      <a class="brand" href="./index.html" style="min-width:0;">
         <img src="./assets/icon-campus.png" alt="清璃课表" />
-        <div>
-          <div style="font-size:15px;">清璃课表 · 苹果网页版</div>
-          <div id="header-sub" class="muted" style="font-size:11px;">纯本地存储 · 全功能对齐</div>
+        <div style="min-width:0;">
+          <div style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">清璃课表</div>
+          <div id="header-sub" class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">纯本地存储 · 全功能对齐</div>
         </div>
       </a>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button class="btn btn-outline btn-sm" onclick="openImportCenter()">导入课表</button>
-        <button class="btn btn-primary btn-sm" onclick="openCourseModal()">+ 加课</button>
+      <div class="nav-actions" style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+        <button class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="openImportCenter()">导入</button>
+        <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openCourseModal()">+ 加课</button>
       </div>
     </header>
 
     <!-- Tab 1: 周课表 -->
     <section id="tab-week">
-      <div class="glass card" style="padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <div style="display:flex;align-items:center;gap:8px;">
+      <div class="glass card" style="padding:10px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;">
           <button class="btn btn-outline btn-sm" onclick="shiftWeek(-1)">‹</button>
-          <strong id="week-label" style="font-size:14px;">第 1 周</strong>
+          <strong id="week-label" style="font-size:14px;white-space:nowrap;">第 1 周</strong>
           <button class="btn btn-outline btn-sm" onclick="shiftWeek(1)">›</button>
-          <button class="btn btn-outline btn-sm" onclick="jumpCurrentWeek()">回本周</button>
+          <button class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="jumpCurrentWeek()">回本周</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-outline btn-sm" onclick="openModal('modal-wallpaper')">🖼️ 画框壁纸</button>
-          <button class="btn btn-outline btn-sm" onclick="openModal('modal-share')">🔗 口令同步</button>
+          <button id="btn-toggle-weekends" class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="toggleWeekendsView()">仅看5天</button>
+          <button class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="openModal('modal-wallpaper')">🖼️ 画框壁纸</button>
+          <button class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="openModal('modal-share')">🔗 口令同步</button>
         </div>
       </div>
 
@@ -284,11 +287,11 @@
         <div class="glass card" style="padding:12px;margin-bottom:10px;">
           <strong style="font-size:13px;">方式 ①：iPhone Safari 一键提取书签（推荐）</strong>
           <p class="muted" style="font-size:12px;margin:6px 0;">
-            由于浏览器安全策略限制静态网页跨站读取学校内网，可将下方书签脚本存为 Safari 书签。在手机上登录教务课表页（如广生态 <code>jw.gdsty.edu.cn</code> / 正方 / 强智）后点击该书签，即可一键抓取并跳回本页自动导入！
+            由于浏览器安全策略限制静态网页跨站读取学校内网，可将下方书签脚本存为 Safari 书签。在手机上登录广生态教务系统（<code>aic.gdsty.edu.cn</code> / <code>jw.gdsty.edu.cn</code>）或正方/强智课表页后点击该书签，即可一键抓取并跳回本页自动导入！
           </p>
-          <div style="display:flex;gap:8px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" style="flex:1;" onclick="copyBookmarklet()">复制 Safari 提取书签代码</button>
-            <a class="btn btn-outline btn-sm" href="https://jw.gdsty.edu.cn/" target="_blank" rel="noopener">打开广生态教务</a>
+            <a class="btn btn-outline btn-sm" href="https://aic.gdsty.edu.cn/xsgl/xs/login/login.aspx" target="_blank" rel="noopener">打开广生态教务 (AIC)</a>
           </div>
         </div>
         <div class="glass card" style="padding:12px;margin-bottom:10px;">

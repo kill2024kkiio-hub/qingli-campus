@@ -309,16 +309,25 @@ function resetWallpaperTransform() {
 }
 
 // ---------------- Week Timetable Grid ----------------
+function toggleWeekendsView() {
+  state.timetable.showWeekends = !state.timetable.showWeekends;
+  saveState();
+  renderWeek();
+}
+
 function renderWeek() {
   const t = state.timetable;
   document.getElementById('week-label').textContent = `第 ${currentWeek} 周`;
   document.getElementById('header-sub').textContent = `第 ${currentWeek} 周 · ${t.name}`;
   document.getElementById('empty-week-banner').style.display = t.courses.length === 0 ? 'block' : 'none';
+  const toggleBtn = document.getElementById('btn-toggle-weekends');
+  if (toggleBtn) toggleBtn.textContent = t.showWeekends ? '仅看5天' : '显示7天';
   applyWallpaperToFrame();
 
   const cols = t.showWeekends ? 7 : 5;
   const maxPeriod = 12;
-  const colTemplate = `36px repeat(${cols}, minmax(0, 1fr))`;
+  const timeColW = window.innerWidth <= 430 ? '28px' : '36px';
+  const colTemplate = `${timeColW} repeat(${cols}, minmax(0, 1fr))`;
 
   // Header dates
   const termStart = parseLocalDate(t.termStartDateIso);
@@ -338,10 +347,10 @@ function renderWeek() {
   }
   headEl.innerHTML = headHtml;
 
-  // Body grid
+  // Body grid (taller adaptive rows so multi-line course titles + classrooms stay readable across all iPhones)
   const bodyEl = document.getElementById('week-grid-body');
   bodyEl.style.gridTemplateColumns = colTemplate;
-  bodyEl.style.gridTemplateRows = `repeat(${maxPeriod}, 38px)`;
+  bodyEl.style.gridTemplateRows = `repeat(${maxPeriod}, clamp(48px, 6.8vh, 58px))`;
 
   let bodyHtml = '';
   for (let p = 1; p <= maxPeriod; p++) {

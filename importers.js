@@ -495,7 +495,7 @@
     return merged;
   }
 
-  function detectGridDividers(ctx, scanX1, scanX2, scanY1, scanY2) {
+  function detectGridDividers(ctx, scanX1, scanX2, scanY1, scanY2, lumThresh = 246, minCont = 0.55) {
     const x1 = Math.max(0, Math.round(scanX1));
     const x2 = Math.max(x1 + 10, Math.round(scanX2));
     const y1 = Math.max(0, Math.round(scanY1));
@@ -511,9 +511,9 @@
       for (let y = 0; y < h; y += 2) {
         const idx = (y * w + x) * 4;
         const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-        if (lum < 246) darkCount++;
+        if (lum < lumThresh) darkCount++;
       }
-      if (darkCount / (h / 2) >= 0.55) {
+      if (darkCount / (h / 2) >= minCont) {
         vRaw.push(x1 + x);
       }
     }
@@ -528,30 +528,39 @@
     }
     const vCenters = vLines.map((v) => v.sum / v.count);
 
-    // Find longest equally-spaced progression of 7 or 8 lines; break ties by minimum spacing variance
+    // Find exact 7-column (8-boundary) arithmetic progression; allow up to 3 faint interior lines to be interpolated
     let bestSeq = null;
     let bestScore = -1e12;
     for (let i = 0; i < vCenters.length; i++) {
       for (let j = i + 1; j < vCenters.length; j++) {
-        const step = vCenters[j] - vCenters[i];
-        if (step < w * 0.055 || step > w * 0.20) continue;
-        const seq = [vCenters[i], vCenters[j]];
-        let expected = vCenters[j] + step;
-        const tol = Math.max(3, step * 0.065);
-        for (let k = j + 1; k < vCenters.length && seq.length < 8; k++) {
-          if (Math.abs(vCenters[k] - expected) <= tol) {
-            seq.push(vCenters[k]);
-            expected = vCenters[k] + step;
+        const span = vCenters[j] - vCenters[i];
+        const step = span / 7;
+        if (step < w * 0.042 || step > w * 0.20) continue;
+        const tol = Math.max(4, step * 0.085);
+        let hits = 0;
+        let errSum = 0;
+        const seq = [];
+        for (let m = 0; m < 8; m++) {
+          const expected = vCenters[i] + m * step;
+          let nearest = null;
+          let bestDiff = tol + 1;
+          for (let k = 0; k < vCenters.length; k++) {
+            const d = Math.abs(vCenters[k] - expected);
+            if (d <= tol && d < bestDiff) {
+              bestDiff = d;
+              nearest = vCenters[k];
+            }
+          }
+          if (nearest !== null) {
+            hits++;
+            errSum += bestDiff * bestDiff;
+            seq.push(nearest);
+          } else {
+            seq.push(expected);
           }
         }
-        if (seq.length >= 6) {
-          const avgStep = (seq[seq.length - 1] - seq[0]) / (seq.length - 1);
-          let errSum = 0;
-          for (let m = 1; m < seq.length; m++) {
-            const diff = (seq[m] - seq[m - 1]) - avgStep;
-            errSum += diff * diff;
-          }
-          const score = seq.length * 10000 - errSum;
+        if (hits >= 5) {
+          const score = hits * 10000 - errSum;
           if (score > bestScore) {
             bestScore = score;
             bestSeq = seq;
@@ -573,7 +582,7 @@
     return { vCenters, bestSeq, periodColLeft };
   }
 
-  function detectHorizontalGridLines(ctx, x1, x2, yStart, yEnd) {
+  function detectHorizontalGridLines(ctx, x1, x2, yStart, yEnd, lumThresh = 246, minCont = 0.58) {
     const sx = Math.max(0, Math.round(x1));
     const sw = Math.max(10, Math.round(x2 - sx));
     const sy = Math.max(0, Math.round(yStart));
@@ -585,22 +594,91 @@
       for (let x = 0; x < sw; x += 2) {
         const idx = (y * sw + x) * 4;
         const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
-        if (lum < 246) uniformGray++;
+        if (lum < lumThresh) uniformGray++;
       }
-      if (uniformGray / (sw / 2) >= 0.62) {
+      if (uniformGray / (sw / 2) >= minCont) {
         lineYs.push(sy + y);
       }
     }
     const dividers = [];
     for (const y of lineYs) {
       if (!dividers.length || y - dividers[dividers.length - 1].last > 6) {
-        dividers.push({ sum: y, count: 1, last: y });
+        dividers.push({ first: y, sum: y, count: 1, last: y });
       } else {
         const d = dividers[dividers.length - 1];
         d.sum += y; d.count++; d.last = y;
       }
     }
-    return dividers.map((d) => d.sum / d.count);
+    return dividers.map((d) => (d.last - d.first >= 12 ? d.last : d.sum / d.count));
+  }
+
+  function bandHasVerticalGridDividers(ctx, gridLeft, colWidth, topY, bottomY, lumThresh = 249) {
+    const y1 = Math.max(0, Math.round(topY + 4));
+    const y2 = Math.max(y1 + 6, Math.round(bottomY - 4));
+    const h = y2 - y1;
+    const stepY = 2;
+    const samples = Math.max(1, Math.ceil(h / stepY));
+    let matchedCols = 0;
+    for (let k = 1; k <= 6; k++) {
+      const cx = Math.max(1, Math.round(gridLeft + k * colWidth));
+      const data = ctx.getImageData(cx - 1, y1, 3, h).data;
+      let hit = 0;
+      for (let y = 0; y < h; y += stepY) {
+        let colDark = false;
+        for (let dx = 0; dx < 3; dx++) {
+          const idx = (y * 3 + dx) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (lum < lumThresh) {
+            colDark = true;
+            break;
+          }
+        }
+        if (colDark) hit++;
+      }
+      if (hit / samples >= 0.48) matchedCols++;
+    }
+    return matchedCols >= 3;
+  }
+
+  function isBlueHeaderBand(ctx, x1, x2, topY, bottomY) {
+    const sx = Math.max(0, Math.round(x1 + 4));
+    const sy = Math.max(0, Math.round(topY + 3));
+    const sw = Math.max(8, Math.round(x2 - 4 - sx));
+    const sh = Math.max(4, Math.round(bottomY - 3 - sy));
+    const data = ctx.getImageData(sx, sy, sw, sh).data;
+    let sumBR = 0;
+    let count = 0;
+    for (let y = 0; y < sh; y += 4) {
+      for (let x = 0; x < sw; x += 4) {
+        const idx = (y * sw + x) * 4;
+        sumBR += data[idx + 2] - data[idx];
+        count++;
+      }
+    }
+    return count > 0 && sumBR / count >= 15.0;
+  }
+
+  function findBestGridProbe(ctx, W, H) {
+    const windows = [
+      [0.28, 0.72],
+      [0.18, 0.36],
+      [0.16, 0.42],
+      [0.20, 0.55],
+      [0.35, 0.80]
+    ];
+    let best = null;
+    for (const [lumThresh, minCont] of [[246, 0.55], [249, 0.56]]) {
+      for (const [f1, f2] of windows) {
+        const p = detectGridDividers(ctx, W * 0.04, W * 0.96, H * f1, H * f2, lumThresh, minCont);
+        if (!p.bestSeq || p.bestSeq.length < 7) continue;
+        if (!best || p.bestSeq.length > best.bestSeq.length) {
+          best = p;
+        }
+        if (best.bestSeq.length === 8) return best;
+      }
+      if (best && best.bestSeq.length >= 7) return best;
+    }
+    return best || detectGridDividers(ctx, W * 0.04, W * 0.96, H * 0.25, H * 0.78);
   }
 
   function parsePeriodAnchor(text) {
@@ -732,7 +810,7 @@
     p1Ctx.drawImage(img, 0, 0, W, H);
 
     // 0. Fast Canvas pixel geometry probe for table grid dividers
-    const gridProbe = detectGridDividers(p1Ctx, W * 0.04, W * 0.96, H * 0.30, H * 0.74);
+    const gridProbe = findBestGridProbe(p1Ctx, W, H);
 
     if (onStatus) onStatus('Pass 1：正在定位课表星期列与节次行（首次加载中文包约 10MB）...');
     const worker = await T.createWorker('chi_sim', 1, {
@@ -800,17 +878,28 @@
       }
 
       // 2. Determine horizontal row bands from horizontal grid lines inside [gridLeft..gridRight]
-      const hLines = detectHorizontalGridLines(p1Ctx, gridLeft + 4, gridRight - 4, H * 0.25, H * 0.85);
-      // Separate timetable course rows (height >= colWidth * 1.1) from top date/weekday header bars
-      const rowBands = [];
-      const minRowH = Math.max(38 * scaleP1, colWidth * 1.12);
-      for (let i = 0; i < hLines.length - 1; i++) {
-        const top = hLines[i];
-        const bot = hLines[i + 1];
-        const rh = bot - top;
-        if (rh >= minRowH && rh <= colWidth * 3.0) {
-          rowBands.push({ topY: top, bottomY: bot, startPeriod: 0, endPeriod: 0 });
+      const minRowH = Math.max(15 * scaleP1, colWidth * 0.62);
+      const extractRowBands = (lumThresh, minCont) => {
+        const hLines = detectHorizontalGridLines(p1Ctx, gridLeft + 4, gridRight - 4, H * 0.10, H * 0.92, lumThresh, minCont);
+        const bands = [];
+        for (let i = 0; i < hLines.length - 1; i++) {
+          const top = hLines[i];
+          const bot = hLines[i + 1];
+          const rh = bot - top;
+          if (
+            rh >= minRowH &&
+            rh <= colWidth * 3.0 &&
+            bandHasVerticalGridDividers(p1Ctx, gridLeft, colWidth, top, bot, 248) &&
+            !isBlueHeaderBand(p1Ctx, gridLeft, gridRight, top, bot)
+          ) {
+            bands.push({ topY: top, bottomY: bot, startPeriod: 0, endPeriod: 0 });
+          }
         }
+        return bands;
+      };
+      let rowBands = extractRowBands(246, 0.58);
+      if (rowBands.length < 3) {
+        rowBands = extractRowBands(248, 0.56);
       }
 
       // Match period labels for each row band using Pass-1 left-column tokens + targeted crop OCR if needed
@@ -1045,7 +1134,7 @@
     p1Ctx.imageSmoothingQuality = 'high';
     p1Ctx.drawImage(img, 0, 0, W, H);
 
-    const gridProbe = detectGridDividers(p1Ctx, W * 0.04, W * 0.96, H * 0.25, H * 0.80);
+    const gridProbe = findBestGridProbe(p1Ctx, W, H);
     if (!gridProbe.bestSeq || gridProbe.bestSeq.length < 7) return null;
 
     const seq = gridProbe.bestSeq;
@@ -1054,20 +1143,32 @@
     const colWidth = step;
     const gridRight = seq.length === 8 ? seq[7] : Math.min(W - 4, gridLeft + colWidth * 7);
 
-    const hLines = detectHorizontalGridLines(p1Ctx, gridLeft + 4, gridRight - 4, H * 0.20, H * 0.88);
-    const minRowH = Math.max(38 * scaleP1, colWidth * 1.12);
-    const rowBands = [];
+    const minRowH = Math.max(15 * scaleP1, colWidth * 0.62);
     const periodMap = [
       [1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14]
     ];
-    for (let i = 0; i < hLines.length - 1 && rowBands.length < periodMap.length; i++) {
-      const top = hLines[i];
-      const bot = hLines[i + 1];
-      const rh = bot - top;
-      if (rh >= minRowH && rh <= colWidth * 3.0) {
-        const span = periodMap[rowBands.length];
-        rowBands.push({ topY: top, bottomY: bot, startPeriod: span[0], endPeriod: span[1] });
+    const collectBands = (lumThresh, minCont) => {
+      const hLines = detectHorizontalGridLines(p1Ctx, gridLeft + 4, gridRight - 4, H * 0.08, H * 0.94, lumThresh, minCont);
+      const bands = [];
+      for (let i = 0; i < hLines.length - 1 && bands.length < periodMap.length; i++) {
+        const top = hLines[i];
+        const bot = hLines[i + 1];
+        const rh = bot - top;
+        if (
+          rh >= minRowH &&
+          rh <= colWidth * 3.0 &&
+          bandHasVerticalGridDividers(p1Ctx, gridLeft, colWidth, top, bot, 248) &&
+          !isBlueHeaderBand(p1Ctx, gridLeft, gridRight, top, bot)
+        ) {
+          const span = periodMap[bands.length];
+          bands.push({ topY: top, bottomY: bot, startPeriod: span[0], endPeriod: span[1] });
+        }
       }
+      return bands;
+    };
+    let rowBands = collectBands(246, 0.58);
+    if (rowBands.length < 3) {
+      rowBands = collectBands(248, 0.56);
     }
     if (!rowBands.length) return null;
 
@@ -1079,7 +1180,8 @@
         const w = colWidth;
         const h = band.bottomY - band.topY;
         const ink = countCellInk(p1Ctx, x, y, w, h);
-        if (ink.dark >= 14 && ink.ratio >= 0.004) {
+        const minDark = Math.max(8, Math.round(w * h * 0.003));
+        if (ink.dark >= minDark && ink.ratio >= 0.0035) {
           nonEmptyCells.push({ dayOfWeek: d, band, x, y, w, h });
         }
       }
