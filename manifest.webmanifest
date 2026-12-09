@@ -2,14 +2,22 @@
   "name": "清璃校园 · 苹果与网页版课表",
   "short_name": "清璃课表",
   "start_url": "./app.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#EEF5FC",
-  "theme_color": "#0284C7",
+  "background_color": "#E8F6FF",
+  "theme_color": "#38BDF8",
   "icons": [
     {
-      "src": "./assets/icon-campus.png",
+      "src": "./assets/apple-touch-icon.png?v=3",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-campus.png?v=3",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

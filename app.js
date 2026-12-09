@@ -1325,6 +1325,173 @@ function acceptWebLegal() {
   saveState();
   closeModal('modal-legal-consent');
   showToast('已确认官方隐私政策与免责声明');
+  setTimeout(maybeShowAppleWelcome, 280);
+}
+
+// ---------------- Apple PWA Splash, Welcome & Live Next Card ----------------
+let appleSplashTimer = null;
+function dismissAppleSplash() {
+  const el = document.getElementById('apple-splash');
+  if (!el || el.dataset.dismissed === '1') return;
+  el.dataset.dismissed = '1';
+  if (appleSplashTimer) clearTimeout(appleSplashTimer);
+  el.classList.add('splash-exit');
+  setTimeout(() => { el.style.display = 'none'; }, 440);
+}
+
+function isStandaloneApp() {
+  return Boolean(window.navigator.standalone) ||
+    Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+}
+
+function maybeShowAppleWelcome() {
+  if (!state.legalAccepted || state.appleWelcomeSeen || isStandaloneApp()) return;
+  openModal('modal-apple-welcome');
+}
+
+function dismissAppleWelcome(openGuide) {
+  state.appleWelcomeSeen = true;
+  saveState();
+  closeModal('modal-apple-welcome');
+  if (openGuide) openAddHomeModal();
+}
+
+function openAddHomeModal() {
+  const input = document.getElementById('quick-term-start');
+  if (input) input.value = state.timetable.termStartDateIso || getMondayIso();
+  openModal('modal-add-home');
+}
+
+function saveQuickTermStart() {
+  const input = document.getElementById('quick-term-start');
+  const val = input && input.value;
+  if (!val) return showToast('请选择开学第 1 周的周一日期');
+  state.timetable.termStartDateIso = val;
+  currentWeek = calcCurrentWeek(state.timetable);
+  saveState();
+  renderAll();
+  showToast('已校准开学第 1 周周一日期');
+}
+
+let activeNextCardTarget = null;
+function parseHhMmMinutes(hhmm, fallbackMin) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '').trim());
+  return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : fallbackMin;
+}
+
+function formatCountdownMins(mins) {
+  const m = Math.max(1, Math.round(mins));
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  return h > 0 ? `${h}小时${rem ? rem + '分' : ''}` : `${rem}分钟`;
+}
+
+function getSessionsForWeekDay(week, dow) {
+  const slots = state.timetable.periodSlots || [];
+  const res = [];
+  (state.timetable.courses || []).forEach((c) => {
+    (c.sessions || []).forEach((s) => {
+      if (s.dayOfWeek !== dow) return;
+      if (s.weeks && !s.weeks.includes(week)) return;
+      if ((state.changes || []).includes(`${week}_${c.id}_${s.id}`)) return;
+      const st = (slots.find((x) => x.period === s.startPeriod) || {}).startTime || '08:30';
+      const et = (slots.find((x) => x.period === s.endPeriod) || {}).endTime || '09:50';
+      res.push({
+        course: c,
+        session: s,
+        st,
+        et,
+        stMin: parseHhMmMinutes(st, 8 * 60 + 30),
+        etMin: parseHhMmMinutes(et, 9 * 60 + 50)
+      });
+    });
+  });
+  res.sort((a, b) => a.stMin - b.stMin || a.session.startPeriod - b.session.startPeriod);
+  return res;
+}
+
+function renderAppleNextCard() {
+  const card = document.getElementById('apple-next-card');
+  if (!card) return;
+  const totalCourses = (state.timetable.courses || []).length;
+  if (!totalCourses) {
+    activeNextCardTarget = { type: 'import' };
+    card.innerHTML = `
+      <div class="next-card-left">
+        <span class="next-status-pill">🐼 欢迎使用清璃课表</span>
+        <div class="next-course-name">还没有课表，点这里 3 秒截图 AI 导入</div>
+        <div class="next-course-meta">导入后自动显示「下一节 / 正在上课」实时倒计时</div>
+      </div>
+      <div class="next-card-right">
+        <div class="next-countdown">去导入 ›</div>
+        <div class="next-period-tag">第 ${currentWeek} 周</div>
+      </div>`;
+    return;
+  }
+
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const dow = now.getDay() || 7;
+  const realWeek = calcCurrentWeek(state.timetable);
+  const todayList = getSessionsForWeekDay(realWeek, dow);
+
+  const live = todayList.find((item) => item.stMin <= nowMin && nowMin < item.etMin);
+  if (live) {
+    activeNextCardTarget = { type: 'detail', courseId: live.course.id, sessionId: live.session.id };
+    card.innerHTML = `
+      <div class="next-card-left">
+        <span class="next-status-pill live">🔥 正在上课</span>
+        <div class="next-course-name">${escapeHtml(live.course.name)}</div>
+        <div class="next-course-meta">${escapeHtml(live.session.location || '未写教室')} · ${live.st}-${live.et}</div>
+      </div>
+      <div class="next-card-right">
+        <div class="next-countdown">距下课 ${formatCountdownMins(live.etMin - nowMin)}</div>
+        <div class="next-period-tag">第${live.session.startPeriod}-${live.session.endPeriod}节</div>
+      </div>`;
+    return;
+  }
+
+  const upcoming = todayList.find((item) => nowMin < item.stMin);
+  if (upcoming) {
+    activeNextCardTarget = { type: 'detail', courseId: upcoming.course.id, sessionId: upcoming.session.id };
+    card.innerHTML = `
+      <div class="next-card-left">
+        <span class="next-status-pill">⏰ 下一节</span>
+        <div class="next-course-name">${escapeHtml(upcoming.course.name)}</div>
+        <div class="next-course-meta">${escapeHtml(upcoming.session.location || '未写教室')} · ${upcoming.st}-${upcoming.et}</div>
+      </div>
+      <div class="next-card-right">
+        <div class="next-countdown">还有 ${formatCountdownMins(upcoming.stMin - nowMin)}</div>
+        <div class="next-period-tag">第${upcoming.session.startPeriod}-${upcoming.session.endPeriod}节</div>
+      </div>`;
+    return;
+  }
+
+  const tomDow = dow === 7 ? 1 : dow + 1;
+  const tomWeek = dow === 7 ? Math.min(state.timetable.totalWeeks || 20, realWeek + 1) : realWeek;
+  const tomFirst = getSessionsForWeekDay(tomWeek, tomDow)[0];
+  const tomDesc = tomFirst
+    ? `明天最早：${tomFirst.st} ${escapeHtml(tomFirst.course.name)} @${escapeHtml(tomFirst.session.location || '未定')}`
+    : '明天也全天无课，好好休息一下 ☕';
+
+  activeNextCardTarget = { type: 'today' };
+  card.innerHTML = `
+    <div class="next-card-left">
+      <span class="next-status-pill rest">${todayList.length ? '🌙 今日已结课' : '☕ 今日无课'}</span>
+      <div class="next-course-name">${todayList.length ? `今天 ${todayList.length} 节课已全部上完 ✨` : '今天没有排课，自由安排自习吧'}</div>
+      <div class="next-course-meta">${tomDesc}</div>
+    </div>
+    <div class="next-card-right">
+      <div class="next-countdown">看今日 ›</div>
+      <div class="next-period-tag">第 ${realWeek} 周</div>
+    </div>`;
+}
+
+function handleNextCardClick() {
+  if (!activeNextCardTarget) return;
+  if (activeNextCardTarget.type === 'import') openImportCenter();
+  else if (activeNextCardTarget.type === 'detail') openCourseDetail(activeNextCardTarget.courseId, activeNextCardTarget.sessionId);
+  else switchTab('today');
 }
 
 // ---------------- Navigation & Modals ----------------
@@ -1346,6 +1513,7 @@ function closeModal(id) {
 
 function renderAll() {
   applyTheme();
+  renderAppleNextCard();
   renderWeek();
   renderToday();
 }
@@ -1354,6 +1522,8 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 window.addEventListener('hashchange', handleHashImport);
+appleSplashTimer = setTimeout(dismissAppleSplash, 1500);
+setInterval(renderAppleNextCard, 30000);
 
 renderAll();
 syncIpWeather(false);
@@ -1361,4 +1531,6 @@ handleHashImport();
 if (!state.legalAccepted) {
   switchConsentTab('privacy');
   openModal('modal-legal-consent');
+} else if (!state.appleWelcomeSeen && !isStandaloneApp()) {
+  setTimeout(maybeShowAppleWelcome, 1650);
 }

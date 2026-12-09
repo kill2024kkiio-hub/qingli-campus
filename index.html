@@ -1,119 +1,228 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>清璃校园 · 液态玻璃大学课表与校园效率工具官网</title>
-  <meta name="description" content="纯本地、无广告、支持广东生态工程职业学院及全国高校的高颜值液态玻璃课程表 App，支持安卓下载与苹果 iOS 网页版全端随身看。" />
-  <link rel="icon" type="image/png" href="./assets/icon-campus.png" />
-  <link rel="apple-touch-icon" href="./assets/icon-campus.png" />
-  <link rel="stylesheet" href="./styles.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#E8F6FF" />
+  <title>清璃校园 · 广生态课表与苹果桌面网页版 (v1.2.6)</title>
+  <link rel="icon" type="image/png" href="./assets/icon-campus.png?v=3" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
+  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
-<body>
-  <div class="container">
-    <nav class="glass nav">
+<body class="home-macaron">
+  <div class="sky-deco" aria-hidden="true">
+    <span class="cloud-blob c1"></span>
+    <span class="cloud-blob c2"></span>
+    <span class="cloud-blob c3"></span>
+    <span class="star-twinkle s1">✦</span>
+    <span class="star-twinkle s2">✿</span>
+    <span class="star-twinkle s3">✦</span>
+  </div>
+
+  <div class="container home-shell">
+    <nav class="nav glass macaron-nav">
       <a class="brand" href="./index.html">
-        <img src="./assets/icon-campus.png" alt="清璃校园" />
-        <span>清璃校园 · Qingli Campus</span>
+        <img src="./assets/icon-campus.png?v=3" alt="清璃校园熊猫公仔图标" />
+        <span>清璃校园</span>
+        <span class="ver-pill">v1.2.6</span>
       </a>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a class="btn btn-outline" href="#downloads">安卓下载</a>
-        <a class="btn btn-primary" href="./app.html">苹果 iOS / 网页版</a>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-macaron-outline" href="#downloads">版本下载</a>
+        <button class="btn btn-sm btn-macaron-pink-outline" type="button" onclick="openHomePwaModal()">🍎 加桌教程</button>
+        <a class="btn btn-sm btn-macaron-sky" href="./app.html">打开苹果课表 →</a>
       </div>
     </nav>
 
-    <section class="glass hero">
-      <div>
-        <span class="badge">v1.2.5 全新发布 · 内置免费 AI 识图 + 教务一键直达 · 纯本地无广告</span>
-        <h1 class="h1">琉璃液态玻璃大学课表<br />安卓 &amp; 苹果全端随身看</h1>
-        <p class="muted">
-          参考 Lianx-Campus 液态玻璃美学打造：支持广东生态工程职业学院一键教务直导、全国通用高校网页抓取、<b>内置免费 AI 智能识图</b>（自动降级本地离线 OCR）、课表画框裁切、5 款桌面小组件，以及治愈系「璃小猫」桌宠！苹果用户打开网页版即可开箱即用免 Key AI 识图与 iOS 桌面小卡片。
+    <section class="hero-macaron">
+      <div class="hero-copy">
+        <span class="macaron-pill-badge">✨ 广东生态工程职业学院 · 纯本地零广告课表助手</span>
+        <h1 class="home-h1">把每周早八与教室，<br /><span class="grad-txt">装进软萌口袋里</span> 🐼</h1>
+        <p class="home-sub">
+          专为广生态同学打造的轻巧课表：内置广生态教务一键提取、截屏免费视觉 AI 自动识图。
+          iPhone 同学用 Safari <b>「添加到主屏幕」</b>，也能拥有独立熊猫桌面图标、开屏动画和顶部「下一节」实时提醒！
         </p>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;">
-          <a class="btn btn-emerald" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.5/qingli-campus-gdsty-v1.2.5.apk">下载广生态专供版 APK</a>
-          <a class="btn btn-primary" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.5/qingli-national-v1.2.5.apk">下载全国通用版 APK</a>
-          <a class="btn btn-outline" href="./app.html">🍎 iPhone / 网页版直接用</a>
+        <div class="hero-cta-row">
+          <a class="btn btn-macaron-sky" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.6/qingli-campus-gdsty-v1.2.6.apk" download>
+            🤖 下载广生态安卓版 v1.2.6
+          </a>
+          <a class="btn btn-macaron-pink" href="./app.html">
+            🍎 打开苹果网页版
+          </a>
+          <button class="btn btn-sm btn-macaron-outline" type="button" onclick="openHomePwaModal()">
+            📲 怎么添加到桌面？
+          </button>
         </div>
       </div>
 
-      <div style="text-align:center;">
-        <div class="icon-pair">
-          <img class="icon-showcase" src="./assets/icon-campus.png" alt="广生态专供版新图标" />
-          <img class="icon-showcase" src="./assets/icon-national.png" alt="全国通用版新图标" />
+      <div class="mascot-stage">
+        <div class="float-chip fc1">⏰ 下一节 · 08:30 教学楼103</div>
+        <div class="float-chip fc2">📸 截图 3 秒 AI 识图</div>
+        <div class="mascot-speech" id="mascot-speech">早八也要元气满满哦！点我打个招呼 ✨</div>
+        <button class="mascot-plush-btn" id="mascot-plush-btn" type="button" onclick="pokeMascot()" aria-label="点击清璃小熊猫打招呼">
+          <span class="halo-ring r1"></span>
+          <span class="halo-ring r2"></span>
+          <img src="./assets/icon-campus.png?v=3" alt="清璃校园二创熊猫图标" />
+        </button>
+        <div class="mascot-hint">👆 戳戳软萌小熊猫试试看</div>
+      </div>
+    </section>
+
+    <section id="downloads" class="grid-2 home-cards">
+      <article class="card macaron-card card-sky">
+        <div class="card-head-row">
+          <img class="mini-app-icon" src="./assets/icon-campus.png?v=3" alt="广生态安卓专供版图标" />
+          <div>
+            <span class="chip chip-sky">Android · 专供版</span>
+            <h3>广生态工程职业学院安卓版</h3>
+          </div>
         </div>
-        <div style="margin-top:18px;display:inline-flex;align-items:center;gap:10px;padding:8px 16px;" class="glass">
-          <img src="./assets/pet/cat_relax.png" alt="璃小猫" style="width:48px;height:48px;object-fit:contain;" />
-          <div style="text-align:left;font-size:13px;">
-            <strong>全新治愈系「璃小猫」</strong><br />
-            <span class="muted">陪你上课、喝水打卡与冲刺备考</span>
+        <p class="home-muted">
+          深度适配广生态教务（AIC / JW 免框架直连提取），搭配桌面小组件、自选壁纸画框与可互动「璃小猫」学习伴侣。
+        </p>
+        <ul class="candy-list">
+          <li>💙 一键直达广生态教务，登录后自动抓取完整课表与教室</li>
+          <li>📸 内置免费视觉 AI 识图，教务截图直接转成整洁周课表</li>
+          <li>🎨 支持桌面 4×2/4×4 小组件、画框壁纸与全新开屏动画</li>
+        </ul>
+        <a class="btn btn-macaron-sky full-w" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.6/qingli-campus-gdsty-v1.2.6.apk" download>
+          下载广生态专供版 APK (v1.2.6)
+        </a>
+      </article>
+
+      <article class="card macaron-card card-pink">
+        <div class="card-head-row">
+          <img class="mini-app-icon apple-squircle" src="./assets/apple-touch-icon.png?v=3" alt="苹果桌面版图标" />
+          <div>
+            <span class="chip chip-pink">iOS / iPad · PWA</span>
+            <h3>苹果网页桌面版（免签秒开）</h3>
+          </div>
+        </div>
+        <p class="home-muted">
+          Safari 点一下「添加到主屏幕」，立刻拥有全屏独立熊猫图标、顶部「下一节」倒计时卡片与马卡龙弹跳开屏。
+        </p>
+        <ul class="candy-list">
+          <li>🍎 180×180 原生级桌面图标 + 顶部「正在上课 / 下一节」实时卡片</li>
+          <li>✨ 免费 AI 截图导入、豆包/Kimi 粘贴解析、<code>QINGLI://</code> 跨端同步</li>
+          <li>📅 支持一键导出 <code>.ics</code> 课程，直接同步到 iPhone 系统日历</li>
+        </ul>
+        <div class="btn-split">
+          <a class="btn btn-macaron-pink" href="./app.html">立即打开苹果网页版</a>
+          <button class="btn btn-macaron-outline" type="button" onclick="openHomePwaModal()">📲 加桌 3 步看</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="section-head">
+      <h2>为什么大家都喜欢用清璃？🌈</h2>
+      <p class="home-muted">把烦人的查课表，变成每天打开都很开心的小仪式</p>
+    </section>
+
+    <section class="grid-4 home-bento">
+      <div class="card macaron-mini">
+        <div class="mini-ico">📸</div>
+        <h4>截图 3 秒变课表</h4>
+        <p class="home-muted">内置免费视觉 AI 引擎，自动校准节次与广生态教学楼教室，告别手动一个个填。</p>
+      </div>
+      <div class="card macaron-mini">
+        <div class="mini-ico">⏰</div>
+        <h4>下节课一眼就看到</h4>
+        <p class="home-muted">苹果版顶部置顶实时倒计时卡片，安卓支持桌面小组件，赶课踩点再也不翻相册。</p>
+      </div>
+      <div class="card macaron-mini">
+        <div class="mini-ico">🎀</div>
+        <h4>萌宠陪伴与壁纸画框</h4>
+        <p class="home-muted">换上喜欢的照片当课表画框，全新 3D 熊猫公仔图标与灵动开屏让每天学习更有动力。</p>
+      </div>
+      <div class="card macaron-mini">
+        <div class="mini-ico">🔒</div>
+        <h4>纯本地存储 · 零广告</h4>
+        <p class="home-muted">无需注册登录，不上传个人课表隐私，免费无弹出广告，开源项目欢迎同学们一起变更好。</p>
+      </div>
+    </section>
+
+    <footer class="home-footer">
+      清璃校园（Qingli Campus）v1.2.6 · 广东生态工程职业学院 · 纯本地无广告<br />
+      <a href="./legal.html#privacy">隐私政策与数据说明</a> ·
+      <a href="./legal.html#disclaimer">官方免责声明与开源许可</a> ·
+      <a href="./app.html">苹果与网页版入口</a>
+    </footer>
+  </div>
+
+  <!-- Home 3-Step Apple Add-to-Home Guide Modal -->
+  <div id="home-pwa-modal" class="home-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="home-pwa-title" onclick="if(event.target===this) closeHomePwaModal()">
+    <div class="home-modal-sheet">
+      <div class="home-modal-head">
+        <img src="./assets/apple-touch-icon.png?v=3" alt="清璃苹果图标预览" />
+        <div>
+          <span class="chip chip-pink">3 步变身 iPhone 桌面 App</span>
+          <h3 id="home-pwa-title">苹果添加到桌面攻略 🍎</h3>
+        </div>
+        <button class="close-x" type="button" onclick="closeHomePwaModal()" aria-label="关闭">✕</button>
+      </div>
+      <div class="pwa-steps">
+        <div class="pwa-step">
+          <span class="step-num">1</span>
+          <div>
+            <b>用系统自带 Safari 打开苹果网页版</b>
+            <p>如果现在在微信或 QQ 里点开，请先点右上角「⋯」选择「在默认浏览器（Safari）中打开」。</p>
+          </div>
+        </div>
+        <div class="pwa-step">
+          <span class="step-num">2</span>
+          <div>
+            <b>点底部（或地址栏旁）的「分享 ⬆️」按钮</b>
+            <p>向下滑动菜单，找到并点击 <b>「添加到主屏幕」</b>。</p>
+          </div>
+        </div>
+        <div class="pwa-step">
+          <span class="step-num">3</span>
+          <div>
+            <b>点右上角「添加」，大功告成！</b>
+            <p>iPhone 桌面上会出现可爱的熊猫公仔图标，点击就能像原生 App 一样全屏秒开！</p>
           </div>
         </div>
       </div>
-    </section>
-
-    <section id="downloads" style="margin-top:28px;">
-      <h2 style="margin:0 0 12px;">版本下载与入口（安卓双版共存 + 苹果全功能网页版）</h2>
-      <div class="grid-2">
-        <div class="glass card">
-          <span class="badge" style="color:var(--emerald);background:rgba(16,185,129,0.14);">推荐本校同学</span>
-          <h3 style="margin-top:10px;">清璃校园 · 广生态专供版</h3>
-          <p class="muted" style="font-size:13px;">
-            内置广东生态工程职业学院 AIC 登录入口与教学一体化平台 (jw.gdsty.edu.cn)、14 节标准作息与广州天气，支持全新「内置 AI 智能识图」、治愈系「璃小猫」新图标、澎湃/MIUI 小组件优化与严格隐私保护。
-          </p>
-          <a class="btn btn-emerald" style="width:100%;margin-top:10px;" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.5/qingli-campus-gdsty-v1.2.5.apk">下载广生态专供版 (v1.2.5)</a>
-        </div>
-
-        <div class="glass card">
-          <span class="badge">全国高校通用</span>
-          <h3 style="margin-top:10px;">清璃课表 · 全国通用版</h3>
-          <p class="muted" style="font-size:13px;">
-            适配正方、强智、URP、青果、树维等高校教务网一键抓课，内置免配置 AI 视觉识图与离线 OCR、课表画框滚动裁切器与 5 款高颜值桌面小组件，零广告纯本地存储。
-          </p>
-          <a class="btn btn-primary" style="width:100%;margin-top:10px;" href="https://github.com/kill2024kkiio-hub/qingli-campus/releases/download/v1.2.5/qingli-national-v1.2.5.apk">下载全国通用版 (v1.2.5)</a>
-        </div>
+      <div class="btn-split" style="margin-top:16px;">
+        <a class="btn btn-macaron-pink" href="./app.html">立即打开苹果网页版 →</a>
+        <button class="btn btn-macaron-outline" type="button" onclick="closeHomePwaModal()">我知道啦</button>
       </div>
-    </section>
-
-    <section style="margin-top:28px;">
-      <div class="glass card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
-        <div style="flex:1;min-width:260px;">
-          <span class="badge">🍎 专为 iPhone / iPad 全面重构</span>
-          <h2 style="margin:10px 0 8px;">苹果网页版全面对齐安卓体验 · 零历史干净开局</h2>
-          <p class="muted" style="margin:0;font-size:14px;">
-            首次进入完全空白无任何残留记录，包含 4 栏液态玻璃界面（<b>课表 / 今日 / 工具 / 我的</b>）：支持<b>内置免费 AI 智能识图</b>（断网自动降级离线 OCR + 豆包/Kimi 粘贴）、<b>QINGLI:// 口令跨端一键同步</b>、课表画框壁纸裁切、可爱「璃小猫」陪学桌宠、群消息提炼、7 合 1 本地校园工具箱，以及一键导出苹果桌面小卡片套件（.ics / Scriptable / 锁屏壁纸）。
-          </p>
-        </div>
-        <a class="btn btn-primary" style="padding:14px 26px;font-size:15px;" href="./app.html">进入全新苹果网页版 →</a>
-      </div>
-    </section>
-
-    <section style="margin-top:28px;">
-      <h2>核心亮点</h2>
-      <div class="grid-2">
-        <div class="glass card">
-          <h3>🖼️ 课表画框高清壁纸 + 滚动裁切</h3>
-          <p class="muted" style="font-size:13px;">内置 4 款精选壁纸与相册原图导入，缩放拖动实时构图，壁纸仅作用于圆角画框内部，护眼白雾遮罩自由调节。</p>
-        </div>
-        <div class="glass card">
-          <h3>🧠 群消息智能提炼 + 备考网格映射</h3>
-          <p class="muted" style="font-size:13px;">粘贴班级群通知，离线自动提取考试与截止时间地点；备考日程可直接映射显示在周课表网格中。</p>
-        </div>
-        <div class="glass card">
-          <h3>☁️ 免定位自动同步当前城市天气</h3>
-          <p class="muted" style="font-size:13px;">基于 HTTPS IP 城市识别与 Open-Meteo 实时天气，零定位权限弹窗，同时支持手动搜城切换。</p>
-        </div>
-        <div class="glass card">
-          <h3>🧰 纯本地校园效率工具箱</h3>
-          <p class="muted" style="font-size:13px;">学期统计、期末目标分、番茄专注钟、喝水打卡、今天吃什么抽签、多图转 A4 PDF、证件照按 KB 压缩全部离线完成。</p>
-        </div>
-      </div>
-    </section>
-
-    <footer style="text-align:center;margin-top:42px;font-size:13px;" class="muted">
-      清璃校园（Qingli Campus）v1.2.5 · 开源参考 Lianx-Campus (MIT License) · 纯本地无广告<br />
-      <a href="./legal.html#privacy" style="color:var(--primary);text-decoration:none;">官方隐私政策</a> ·
-      <a href="./legal.html#disclaimer" style="color:var(--primary);text-decoration:none;">官方免责声明</a>
-    </footer>
+    </div>
   </div>
+
+  <script>
+    const MASCOT_QUOTES = [
+      '早八也要元气满满哦！点我打个招呼 ✨',
+      '广生态同学拍张课表截图，3 秒就排好啦 📸',
+      'iPhone 点 Safari 分享 → 添加到主屏幕超丝滑 🍎',
+      '挑眉看你：今天的教室都记牢了嘛 🐼',
+      '纯本地保存零广告，放心把一周交给我 💙'
+    ];
+    let quoteIdx = 0;
+    function pokeMascot() {
+      quoteIdx = (quoteIdx + 1) % MASCOT_QUOTES.length;
+      const speech = document.getElementById('mascot-speech');
+      const btn = document.getElementById('mascot-plush-btn');
+      if (speech) {
+        speech.textContent = MASCOT_QUOTES[quoteIdx];
+        speech.classList.remove('pop');
+        void speech.offsetWidth;
+        speech.classList.add('pop');
+      }
+      if (btn) {
+        btn.classList.remove('jelly');
+        void btn.offsetWidth;
+        btn.classList.add('jelly');
+      }
+    }
+    function openHomePwaModal() {
+      const m = document.getElementById('home-pwa-modal');
+      if (m) m.classList.add('open');
+    }
+    function closeHomePwaModal() {
+      const m = document.getElementById('home-pwa-modal');
+      if (m) m.classList.remove('open');
+    }
+  </script>
 </body>
 </html>

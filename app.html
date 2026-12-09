@@ -4,27 +4,53 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#eef5fc" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#08111f" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-title" content="清璃课表" />
-  <link rel="icon" type="image/png" href="./assets/icon-campus.png" />
-  <link rel="apple-touch-icon" href="./assets/icon-campus.png" />
+  <link rel="icon" type="image/png" href="./assets/icon-campus.png?v=3" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
+  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>清璃课表 · 苹果 iOS 与网页版</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
 <body>
+  <div id="apple-splash" onclick="dismissAppleSplash()" role="button" aria-label="跳过开屏动画">
+    <div class="splash-bubbles" aria-hidden="true">
+      <span class="sb1"></span>
+      <span class="sb2"></span>
+      <span class="sb3"></span>
+    </div>
+    <div class="splash-center">
+      <span class="splash-halo"></span>
+      <span class="splash-halo h2"></span>
+      <div class="splash-sparkles" aria-hidden="true">
+        <span class="sp1">✦</span>
+        <span class="sp2">✿</span>
+        <span class="sp3">✦</span>
+      </div>
+      <div class="splash-icon-card">
+        <img src="./assets/apple-touch-icon.png?v=3" alt="清璃校园熊猫图标" />
+      </div>
+      <div class="splash-title">清璃校园</div>
+      <div class="splash-sub">元气课表 · 每日晴空陪伴 ✨</div>
+      <div class="splash-skip">轻触任意处进入 ›</div>
+    </div>
+  </div>
+
   <div class="container">
     <header class="glass nav app-header">
       <a class="brand" href="./index.html" style="min-width:0;">
-        <img src="./assets/icon-campus.png" alt="清璃课表" />
+        <img src="./assets/icon-campus.png?v=3" alt="清璃课表" />
         <div style="min-width:0;">
           <div style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">清璃课表</div>
           <div id="header-sub" class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">纯本地存储 · 全功能对齐</div>
         </div>
       </a>
       <div class="nav-actions" style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+        <button id="btn-add-home" class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="openAddHomeModal()">📲 加桌</button>
         <button class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="openImportCenter()">导入</button>
         <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openCourseModal()">+ 加课</button>
       </div>
@@ -45,6 +71,8 @@
           <button class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="openModal('modal-share')">🔗 口令同步</button>
         </div>
       </div>
+
+      <div id="apple-next-card" class="glass next-card" onclick="handleNextCardClick()"></div>
 
       <div id="empty-week-banner" class="glass card" style="display:none;margin-bottom:12px;text-align:center;">
         <h3 style="margin-bottom:6px;">欢迎来到全新清璃课表 🌿</h3>
@@ -484,6 +512,57 @@
       <div style="display:flex;gap:8px;">
         <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-term')">取消</button>
         <button class="btn btn-primary" style="flex:1;" onclick="saveTermSettings()">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apple First-Visit Welcome Modal -->
+  <div id="modal-apple-welcome" class="modal-backdrop" onclick="if(event.target===this) dismissAppleWelcome(false)">
+    <div class="glass modal-sheet" style="display:grid;gap:12px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="./assets/apple-touch-icon.png?v=3" alt="清璃熊猫图标" style="width:52px;height:52px;border-radius:14px;flex-shrink:0;" />
+        <div>
+          <h3 style="margin:0;">🍎 致苹果同学的一封小说明</h3>
+          <div class="muted" style="font-size:12px;">Safari 加到桌面后就像原生 App 一样秒开</div>
+        </div>
+      </div>
+      <div class="muted" style="font-size:12.5px;line-height:1.7;padding:10px 12px;border-radius:14px;background:var(--surface-subtle);">
+        1. 用 iPhone <b>Safari 浏览器</b>点底部「分享 ⬆️」→「<b>添加到主屏幕</b>」，即可拥有独立熊猫公仔桌面图标与全屏课表。<br />
+        2. 用顶部/我的页面里的<b>免费 AI 截屏识图</b>，3 秒就能导入课表并自动识别教室；还能导出 `.ics` 到 iPhone 系统日历哦！
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" style="flex:1;" onclick="dismissAppleWelcome(true)">📲 看加桌 3 步教程</button>
+        <button class="btn btn-outline" style="flex:1;" onclick="dismissAppleWelcome(false)">直接看课表</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apple Add-to-Home Guide + Quick Term Picker Modal -->
+  <div id="modal-add-home" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-add-home')">
+    <div class="glass modal-sheet" style="display:grid;gap:12px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="./assets/apple-touch-icon.png?v=3" alt="清璃桌面图标" style="width:50px;height:50px;border-radius:14px;flex-shrink:0;" />
+        <div style="flex:1;">
+          <h3 style="margin:0;">📲 添加到 iPhone 主屏幕</h3>
+          <div class="muted" style="font-size:12px;">全屏独立图标 · 纯本地不占存储</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-add-home')">关闭</button>
+      </div>
+      <div style="display:grid;gap:8px;">
+        <div class="glass card" style="padding:10px 12px;font-size:12.5px;"><b>① Safari 打开：</b>如果在微信/QQ 里打开，请先点右上角「⋯」选「在 Safari 中打开」。</div>
+        <div class="glass card" style="padding:10px 12px;font-size:12.5px;"><b>② 点底部分享 ⬆️：</b>上滑菜单找到并轻点 <b>「添加到主屏幕」</b>。</div>
+        <div class="glass card" style="padding:10px 12px;font-size:12.5px;"><b>③ 点右上角「添加」：</b>iPhone 桌面立刻生成熊猫公仔图标！</div>
+      </div>
+      <div class="glass card" style="padding:12px;display:grid;gap:8px;">
+        <label class="small-lbl" style="margin:0;">📅 顺手校准：开学第 1 周周一日期（保证当前周数准确）</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="quick-term-start" type="date" style="flex:1;" />
+          <button class="btn btn-primary btn-sm" onclick="saveQuickTermStart()">保存</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-emerald btn-sm" style="flex:1;" onclick="QingliTools.exportIcs(state.timetable)">📅 导出到系统日历 (.ics)</button>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-add-home')">完成</button>
       </div>
     </div>
   </div>
