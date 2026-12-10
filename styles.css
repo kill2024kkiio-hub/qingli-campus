@@ -73,14 +73,14 @@ html, body {
   }
 }
 
-.glass {
-  background: var(--surface);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--border);
-  border-radius: 26px;
-  box-shadow: var(--shadow);
-}
+  .glass {
+    background: var(--surface);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 26px;
+    box-shadow: var(--shadow);
+  }
 
 .nav {
   display: flex;
@@ -515,26 +515,77 @@ body.home-macaron .sky-deco {
 body.home-macaron .cloud-blob {
   position: absolute;
   border-radius: 999px;
-  opacity: 0.72;
+  opacity: 0.76;
   pointer-events: none;
+  will-change: transform;
+  animation: floatCloudGpu 16s ease-in-out infinite alternate;
+}
+
+@keyframes floatCloudGpu {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(28px, -18px, 0) scale(1.06); }
+  100% { transform: translate3d(-18px, 24px, 0) scale(0.96); }
 }
 
 body.home-macaron .cloud-blob.c1 {
-  width: 440px; height: 340px;
-  background: radial-gradient(circle, rgba(186, 230, 253, 0.78) 0%, transparent 70%);
-  top: -80px; left: -90px;
+  width: 520px; height: 420px;
+  background: radial-gradient(circle, rgba(147, 197, 253, 0.56) 0%, transparent 70%);
+  top: -80px; left: -60px;
 }
 
 body.home-macaron .cloud-blob.c2 {
-  width: 460px; height: 380px;
-  background: radial-gradient(circle, rgba(251, 207, 232, 0.72) 0%, transparent 70%);
-  top: 16%; right: -100px;
+  width: 540px; height: 460px;
+  background: radial-gradient(circle, rgba(249, 168, 212, 0.48) 0%, transparent 70%);
+  top: 12%; right: -80px;
+  animation-duration: 19s;
+  animation-delay: -5s;
 }
 
 body.home-macaron .cloud-blob.c3 {
-  width: 400px; height: 320px;
-  background: radial-gradient(circle, rgba(254, 243, 199, 0.75) 0%, transparent 70%);
-  bottom: 2%; left: 14%;
+  width: 480px; height: 380px;
+  background: radial-gradient(circle, rgba(253, 230, 138, 0.52) 0%, transparent 70%);
+  bottom: 4%; left: 10%;
+  animation-duration: 22s;
+  animation-delay: -9s;
+}
+
+body.home-macaron .cloud-blob.c4 {
+  width: 420px; height: 360px;
+  background: radial-gradient(circle, rgba(167, 243, 208, 0.44) 0%, transparent 70%);
+  bottom: 12%; right: 4%;
+  animation-duration: 21s;
+  animation-delay: -3s;
+}
+
+body.home-macaron .cloud-blob.c5 {
+  width: 360px; height: 320px;
+  background: radial-gradient(circle, rgba(196, 181, 253, 0.38) 0%, transparent 70%);
+  top: 48%; left: -40px;
+  animation-duration: 17s;
+  animation-delay: -11s;
+}
+
+body.home-macaron .star-twinkle.s4 { top: 44%; right: 6%; color: #38BDF8; animation-delay: 0.7s; font-size: 24px; }
+body.home-macaron .star-twinkle.s5 { top: 68%; left: 4%; color: #EC4899; animation-delay: 1.8s; font-size: 22px; }
+body.home-macaron .star-twinkle.s6 { bottom: 16%; right: 10%; color: #F59E0B; animation-delay: 2.5s; font-size: 22px; }
+
+body.home-macaron .deco-bubble {
+  position: absolute;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.72), rgba(186, 230, 253, 0.22));
+  box-shadow: 0 8px 24px rgba(56, 189, 248, 0.10);
+  will-change: transform;
+  animation: bubbleDrift 12s ease-in-out infinite alternate;
+}
+
+body.home-macaron .deco-bubble.b1 { width: 54px; height: 54px; top: 22%; left: 5%; }
+body.home-macaron .deco-bubble.b2 { width: 72px; height: 72px; top: 56%; right: 4%; animation-duration: 15s; animation-delay: -4s; }
+body.home-macaron .deco-bubble.b3 { width: 42px; height: 42px; bottom: 26%; left: 8%; animation-duration: 10s; animation-delay: -7s; }
+
+@keyframes bubbleDrift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(14px, -28px, 0) scale(1.08); }
 }
 
 body.home-macaron .star-twinkle {
@@ -1956,10 +2007,18 @@ body.home-macaron {
   margin-bottom: 24px;
 }
 
+@media (min-width: 1200px) {
+  body.home-macaron .container.home-shell {
+    max-width: 1240px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
 .story-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 390px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(410px, 470px);
+  gap: 36px;
   align-items: start;
 }
 
@@ -2075,7 +2134,7 @@ body.home-macaron {
 
 .story-viewport {
   position: relative;
-  min-height: 292px;
+  min-height: 340px;
   margin-top: 14px;
 }
 
@@ -2083,9 +2142,11 @@ body.home-macaron {
   position: absolute;
   inset: 0;
   opacity: 0;
+  visibility: hidden;
+  z-index: 1;
   transform: translateY(16px) scale(0.95);
   pointer-events: none;
-  transition: opacity 0.42s ease, transform 0.48s cubic-bezier(0.22, 1.32, 0.36, 1);
+  transition: opacity 0.36s ease, visibility 0s linear 0.36s, transform 0.44s cubic-bezier(0.22, 1.32, 0.36, 1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2093,8 +2154,134 @@ body.home-macaron {
 
 .story-screen-slide.active {
   opacity: 1;
+  visibility: visible;
+  z-index: 3;
   transform: translateY(0) scale(1);
   pointer-events: auto;
+  transition: opacity 0.36s ease, visibility 0s, transform 0.44s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+.story-companion-card {
+  margin-top: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #FFFFFF;
+  border-radius: 24px;
+  padding: 16px 18px;
+  box-shadow: 0 14px 32px rgba(14, 165, 233, 0.10);
+  display: grid;
+  gap: 12px;
+}
+
+.scc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.scc-badge {
+  background: #ECFDF5;
+  color: #059669;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.scc-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.scc-metrics > div {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.scc-metrics b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #0284C7;
+}
+
+.scc-metrics small {
+  font-size: 10.5px;
+  color: #64748B;
+  font-weight: 700;
+}
+
+.scc-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.scc-actions > * {
+  flex: 1;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Official QQ Community Banner */
+.qq-banner-wrap {
+  margin: 26px 0 12px;
+}
+
+.qq-banner {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 249, 255, 0.95) 55%, rgba(253, 242, 248, 0.95) 100%);
+  border: 2.5px solid #FFFFFF;
+  border-radius: 28px;
+  padding: 22px 26px;
+  box-shadow: 0 18px 40px rgba(14, 165, 233, 0.12), 0 8px 20px rgba(244, 114, 182, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.qq-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex: 1;
+  min-width: 260px;
+}
+
+.qq-avatar-img {
+  width: 82px;
+  height: 82px;
+  border-radius: 999px;
+  border: 4px solid #FFFFFF;
+  box-shadow: 0 12px 28px rgba(244, 114, 182, 0.25), 0 6px 16px rgba(56, 189, 248, 0.20);
+  flex-shrink: 0;
+  object-fit: cover;
+  background: #E0F2FE;
+}
+
+.qq-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.qq-id-pill {
+  background: #FFFFFF;
+  border: 2px solid #BAE6FD;
+  color: #0284C7;
+  font-size: 18px;
+  font-weight: 900;
+  padding: 9px 18px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.10);
 }
 
 .ss-pain-card,
@@ -2232,12 +2419,22 @@ body.home-macaron {
   .reveal-up,
   .stagger-item,
   .story-step,
-  .story-screen-slide,
   .app-stagger-item {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
     animation: none !important;
+  }
+  .story-screen-slide:not(.active) {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+  .story-screen-slide.active {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    transition: none !important;
   }
   .story-wave-anim,
   .water-wave-anim {

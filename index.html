@@ -9,27 +9,36 @@
   <link rel="icon" type="image/png" href="./assets/icon-campus.png?v=3" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body class="home-macaron aurora-live">
   <div id="scroll-progress-bar" aria-hidden="true"></div>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="sky-deco" aria-hidden="true">
+    <span class="cloud-blob c1"></span>
+    <span class="cloud-blob c2"></span>
+    <span class="cloud-blob c3"></span>
+    <span class="cloud-blob c4"></span>
+    <span class="cloud-blob c5"></span>
+    <span class="star-twinkle s1">✦</span>
+    <span class="star-twinkle s2">✿</span>
+    <span class="star-twinkle s3">✦</span>
+    <span class="star-twinkle s4">❀</span>
+    <span class="star-twinkle s5">✧</span>
+    <span class="star-twinkle s6">✦</span>
+    <span class="deco-bubble b1"></span>
+    <span class="deco-bubble b2"></span>
+    <span class="deco-bubble b3"></span>
+  </div>
   <nav id="story-rail" class="story-rail" aria-label="页面章节导航">
     <a class="rail-dot active" href="#top-hero" data-rail="top-hero"><span>序章 · 认识清璃</span></a>
     <a class="rail-dot" href="#storytelling" data-rail="storytelling"><span>故事 · 四幕蜕变</span></a>
     <a class="rail-dot" href="#downloads" data-rail="downloads"><span>下载 · 双端体验</span></a>
     <a class="rail-dot" href="#arcade" data-rail="arcade"><span>小院 · 钓鱼种菜</span></a>
     <a class="rail-dot" href="#why-qingli" data-rail="why-qingli"><span>口碑 · 核心亮点</span></a>
+    <a class="rail-dot" href="#qq-group" data-rail="qq-group"><span>社群 · QQ 交流</span></a>
     <a class="rail-dot" href="#donate" data-rail="donate"><span>咖啡 · 赞赏支持</span></a>
   </nav>
-  <canvas id="bg-canvas" aria-hidden="true"></canvas>
-  <div class="sky-deco" aria-hidden="true">
-    <span class="cloud-blob c1"></span>
-    <span class="cloud-blob c2"></span>
-    <span class="cloud-blob c3"></span>
-    <span class="star-twinkle s1">✦</span>
-    <span class="star-twinkle s2">✿</span>
-    <span class="star-twinkle s3">✦</span>
-  </div>
 
   <div class="container home-shell">
     <nav class="nav glass macaron-nav">
@@ -41,6 +50,7 @@
       <div class="nav-actions">
         <a class="btn btn-sm btn-macaron-outline" href="#downloads">版本下载</a>
         <a class="btn btn-sm btn-macaron-outline" href="#arcade">🎮 摸鱼小院</a>
+        <a class="btn btn-sm btn-macaron-outline" href="#qq-group">💬 QQ交流群</a>
         <a class="btn btn-sm btn-macaron-outline" href="#donate">☕ 请喝咖啡</a>
         <button class="btn btn-sm btn-macaron-pink-outline" type="button" onclick="openHomePwaModal()">🍎 加桌教程</button>
         <a class="btn btn-sm btn-macaron-sky" href="./app.html">打开苹果课表 →</a>
@@ -225,6 +235,22 @@
               <button type="button" class="story-dot-btn" onclick="activateStoryStep(3, true)" aria-label="第4幕"></button>
             </div>
           </div>
+
+          <div class="story-companion-card">
+            <div class="scc-head">
+              <span>🐼 清璃校园 v1.2.8</span>
+              <span class="scc-badge">纯本地 · 永久免费</span>
+            </div>
+            <div class="scc-metrics">
+              <div><b>16.7MB</b><small>安卓瘦身 65%</small></div>
+              <div><b>3 秒</b><small>AI 截图排表</small></div>
+              <div><b>651959296</b><small>官方 QQ 交流群</small></div>
+            </div>
+            <div class="scc-actions">
+              <a class="btn btn-sm btn-macaron-sky" href="#downloads">⬇️ 立即下载安卓</a>
+              <button type="button" class="btn btn-sm btn-macaron-pink-outline" onclick="copyQqGroup()">💬 加 QQ 交流群</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -404,6 +430,24 @@
       </div>
     </section>
 
+    <!-- Official QQ Community Group -->
+    <section id="qq-group" class="qq-banner-wrap reveal-up">
+      <div class="qq-banner tilt-card">
+        <div class="qq-banner-left">
+          <img class="qq-avatar-img" src="./assets/qq-group-avatar.jpg?v=1" alt="清璃校园 QQ 交流群头像" />
+          <div>
+            <span class="chip chip-sky">💬 官方反馈 · 同校找搭子</span>
+            <h3 style="margin:4px 0 6px;font-size:20px;color:#0F172A;">加入清璃校园官方 QQ 交流群</h3>
+            <p class="home-muted">教务适配许愿、AI 识图反馈、版本更新抢先看，欢迎广生态及所有同学进群交流 ✨</p>
+          </div>
+        </div>
+        <div class="qq-banner-actions">
+          <span class="qq-id-pill">QQ 群：651959296</span>
+          <button type="button" class="btn btn-macaron-sky" onclick="copyQqGroup()">📋 一键复制群号</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Donate / Buy me a coffee -->
     <section id="donate" class="section-head reveal-up">
       <h2>☕ 打赏请喝咖啡</h2>
@@ -428,6 +472,8 @@
       <div>
         联系与反馈：<a href="mailto:wjjk039341@126.com">wjjk039341@126.com</a>
         <button type="button" class="copy-email-btn" onclick="copyAuthorEmail()">复制邮箱</button>
+        · 官方 QQ 交流群：<b>651959296</b>
+        <button type="button" class="copy-email-btn" onclick="copyQqGroup()">复制群号</button>
       </div>
       <div>
         广生态工程职业学院同学的轻巧课表工具 · 纯本地无广告 ·
@@ -566,6 +612,6 @@
       setTimeout(openInstallSafetyModal, 180);
     }
   </script>
-  <script src="./games.js?v=3"></script>
+  <script src="./games.js?v=4"></script>
 </body>
 </html>

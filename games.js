@@ -4,11 +4,6 @@
 (function initAmbientCanvas() {
   const canvas = document.getElementById('bg-canvas');
   if (!canvas) return;
-  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reducedMotion) {
-    canvas.style.display = 'none';
-    return;
-  }
   const ctx = canvas.getContext('2d', { alpha: true });
   let w = 0, h = 0, dpr = 1;
   const particles = [];
@@ -27,18 +22,18 @@
   resize();
   window.addEventListener('resize', resize, { passive: true });
 
-  const count = Math.min(18, Math.max(9, Math.floor(window.innerWidth / 64)));
+  const count = Math.min(24, Math.max(12, Math.floor(window.innerWidth / 54)));
   for (let i = 0; i < count; i++) {
     particles.push({
       kind: i % 3 === 0 ? 'petal' : (i % 3 === 1 ? 'bubble' : 'spark'),
       x: Math.random() * w,
       y: Math.random() * h,
-      r: 5 + Math.random() * 10,
-      vx: (Math.random() - 0.5) * 0.65,
-      vy: i % 3 === 0 ? (0.65 + Math.random() * 0.8) : -(0.45 + Math.random() * 0.6),
+      r: 7 + Math.random() * 11,
+      vx: (Math.random() - 0.5) * 0.72,
+      vy: i % 3 === 0 ? (0.72 + Math.random() * 0.85) : -(0.50 + Math.random() * 0.65),
       rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.035,
-      alpha: 0.28 + Math.random() * 0.36
+      vrot: (Math.random() - 0.5) * 0.036,
+      alpha: 0.40 + Math.random() * 0.42
     });
   }
 
@@ -78,7 +73,7 @@
     ctx.translate(p.x, p.y);
     ctx.rotate(p.rot);
     ctx.globalAlpha = p.alpha;
-    ctx.fillStyle = '#FBCFE8';
+    ctx.fillStyle = '#F9A8D4';
     ctx.beginPath();
     ctx.moveTo(0, -p.r * 0.8);
     ctx.bezierCurveTo(p.r * 0.75, -p.r * 0.5, p.r * 0.75, p.r * 0.5, 0, p.r * 0.8);
@@ -108,19 +103,19 @@
       if (p.kind === 'petal') {
         drawPetal(p);
       } else if (p.kind === 'bubble') {
-        ctx.globalAlpha = p.alpha * 0.72;
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
-        ctx.fillStyle = 'rgba(224, 242, 254, 0.34)';
-        ctx.lineWidth = 1.2;
+        ctx.globalAlpha = p.alpha * 0.82;
+        ctx.strokeStyle = 'rgba(14, 165, 233, 0.55)';
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.42)';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.r * 0.72, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       } else {
-        ctx.globalAlpha = p.alpha * (0.55 + 0.45 * Math.sin(p.rot * 2));
-        ctx.fillStyle = '#FDE047';
+        ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(p.rot * 2));
+        ctx.fillStyle = '#FBBF24';
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -297,6 +292,7 @@ window.activateStoryStep = function activateStoryStep(idx, scrollIntoCard = fals
   }
 
   recomputeLayoutCache();
+  window.activateStoryStep(0, false);
   window.addEventListener('load', () => { recomputeLayoutCache(); onScrollChoreography(); });
   window.addEventListener('resize', () => { recomputeLayoutCache(); onScrollChoreography(); }, { passive: true });
   window.addEventListener('scroll', () => {
@@ -739,6 +735,27 @@ window.copyAuthorEmail = function copyAuthorEmail() {
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(email).then(done).catch(done);
+  } else {
+    done();
+  }
+};
+
+window.copyQqGroup = function copyQqGroup() {
+  const groupNum = '651959296';
+  const toast = document.getElementById('home-toast');
+  const done = () => {
+    if (toast) {
+      toast.textContent = `已复制 QQ 交流群号：${groupNum}，快去 QQ 搜索加入吧 💬`;
+      toast.classList.add('show');
+      clearTimeout(window.__homeToastTimer);
+      window.__homeToastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+    if (window.spawnHomeSparkle) {
+      window.spawnHomeSparkle(window.innerWidth * 0.5, window.innerHeight * 0.65, 16);
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(groupNum).then(done).catch(done);
   } else {
     done();
   }

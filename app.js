@@ -1601,6 +1601,16 @@ function closeModal(id) {
   document.getElementById(id).classList.remove('open');
 }
 
+function copyQqGroupPwa() {
+  const qq = '651959296';
+  const msg = `已复制 QQ 交流群号：${qq}，快去 QQ 搜索加入吧 💬`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(qq).then(() => showToast(msg)).catch(() => showToast(msg));
+  } else {
+    showToast(msg);
+  }
+}
+
 function renderAll() {
   applyTheme();
   renderAppleNextCard();

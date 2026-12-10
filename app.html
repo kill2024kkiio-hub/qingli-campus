@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="./assets/apple-touch-icon.png?v=3" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>清璃课表 · 苹果 iOS 与网页版</title>
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <div id="apple-splash" onclick="dismissAppleSplash()" role="button" aria-label="跳过开屏动画">
@@ -201,9 +201,16 @@
 
     <!-- Tab 4: 我的 -->
     <section id="tab-me" style="display:none;">
-      <a class="glass list-row" href="./index.html" style="margin-bottom:12px;text-decoration:none;color:inherit;border:1px solid rgba(56,189,248,0.32);">
+      <a class="glass list-row" href="./index.html" style="margin-bottom:10px;text-decoration:none;color:inherit;border:1px solid rgba(56,189,248,0.32);">
         <div><strong>🏠 返回清璃校园官方网站</strong><div class="muted" style="font-size:12px;">下载安卓瘦身版 · 玩钓鱼种菜小游戏 · 请开发者喝咖啡</div></div><span>›</span>
       </a>
+      <div class="glass list-row" onclick="copyQqGroupPwa()" style="margin-bottom:12px;border:1px solid rgba(244,114,182,0.30);">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img src="./assets/qq-group-avatar.jpg?v=1" alt="清璃QQ群头像" style="width:38px;height:38px;border-radius:999px;border:2px solid #fff;box-shadow:0 4px 10px rgba(244,114,182,0.2);" />
+          <div><strong>💬 官方 QQ 交流群：651959296</strong><div class="muted" style="font-size:12px;">Bug 反馈 · 校园功能许愿 · 点击一键复制群号</div></div>
+        </div>
+        <span>📋</span>
+      </div>
       <h3 style="font-size:14px;margin:4px 0 8px;">课表导入与跨端同步</h3>
       <div style="display:grid;gap:8px;margin-bottom:14px;">
         <div class="glass list-row" onclick="openImportCenter()"><div><strong>📸 AI 课表截图识图（免配置）</strong><div class="muted" style="font-size:12px;">自动优先云端视觉大模型 + 豆包/Kimi 粘贴识图</div></div><span>›</span></div>
@@ -573,6 +580,6 @@
 
   <script src="./importers.js?v=2"></script>
   <script src="./tools.js?v=2"></script>
-  <script src="./app.js?v=3"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>
